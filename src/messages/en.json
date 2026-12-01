@@ -320,13 +320,12 @@
       "stuck-areas": {
         "prompt": "Where do you feel most stuck or most \"looping\" in your life currently?",
         "options": {
-          "career_purpose": "Career / purpose",
-          "body_health": "Body / health",
-          "relationships_intimacy": "Relationships / intimacy",
-          "money_receiving": "Money / receiving",
-          "identity_sense_of_self": "Identity / sense of self",
-          "creativity_expression": "Creativity / expression",
-          "other": "Other"
+          "body": "My body",
+          "money": "Money",
+          "family": "Family",
+          "place": "A place",
+          "relationships": "Relationships",
+          "dream": "My dream"
         }
       },
       "first-25": {

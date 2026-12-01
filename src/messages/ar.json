@@ -399,13 +399,12 @@
       "stuck-areas": {
         "prompt": "أين تشعرين بأنكِ عالقة أكثر، أو تدورين في الحلقة نفسها، في حياتكِ حاليًا؟",
         "options": {
-          "career_purpose": "المهنة / الهدف",
-          "body_health": "الجسد / الصحة",
-          "relationships_intimacy": "العلاقات / الحميمية",
-          "money_receiving": "المال / التلقي",
-          "identity_sense_of_self": "الهوية / الإحساس بالذات",
-          "creativity_expression": "الإبداع / التعبير",
-          "other": "أخرى"
+          "body": "جسدي",
+          "money": "المال",
+          "family": "العائلة",
+          "place": "المكان",
+          "relationships": "العلاقات",
+          "dream": "حلمي"
         }
       },
       "first-25": {

@@ -31,53 +31,6 @@ export const questionnaireScreens: Screen[] = [
     "questionType": "text"
   },
   {
-    "id": "stuck-areas",
-    "type": "question",
-    "sectionId": "audit_focus",
-    "questionType": "multi",
-    "options": [
-      {
-        "id": "career_purpose",
-        "weights": {
-          "performer": 2
-        }
-      },
-      {
-        "id": "body_health",
-        "weights": {
-          "quiter": 2
-        }
-      },
-      {
-        "id": "relationships_intimacy",
-        "weights": {
-          "harmonizer": 2
-        }
-      },
-      {
-        "id": "money_receiving",
-        "weights": {
-          "performer": 2
-        }
-      },
-      {
-        "id": "identity_sense_of_self",
-        "weights": {
-          "quiter": 2
-        }
-      },
-      {
-        "id": "creativity_expression",
-        "weights": {
-          "harmonizer": 2
-        }
-      },
-      {
-        "id": "other"
-      }
-    ]
-  },
-  {
     "id": "first-25",
     "type": "intro",
     "sectionId": "the_first_25_years"
@@ -2045,6 +1998,20 @@ export const questionnaireScreens: Screen[] = [
     "type": "question",
     "sectionId": "identity_inquiry",
     "questionType": "text"
+  },
+  {
+    "id": "stuck-areas",
+    "type": "question",
+    "sectionId": "audit_focus",
+    "questionType": "multi",
+    "options": [
+      { "id": "body", "weights": { "quiter": 2 } },
+      { "id": "money", "weights": { "performer": 2 } },
+      { "id": "family" },
+      { "id": "place" },
+      { "id": "relationships", "weights": { "harmonizer": 2 } },
+      { "id": "dream" }
+    ]
   }
 ];
 

@@ -15,6 +15,25 @@ describe("safe questionnaire versions", () => {
     expect(payload.screens.filter((screen) => screen.type === "featured")).toHaveLength(1);
   });
 
+  it("ends the audit with the six revised stuck-area choices in order", () => {
+    const payload = validateQuestionnairePayload(copyPayload());
+    const screen = payload.screens.at(-1);
+    if (screen?.type !== "question") throw new Error("Missing final question");
+    expect(screen.id).toBe("stuck-areas");
+    expect(screen.questionType).toBe("multi");
+    expect(screen.options?.map(({ id }) => [
+      payload.translations.en.screens[screen.id].options?.[id],
+      payload.translations.ar.screens[screen.id].options?.[id],
+    ])).toEqual([
+      ["My body", "جسدي"],
+      ["Money", "المال"],
+      ["Family", "العائلة"],
+      ["A place", "المكان"],
+      ["Relationships", "العلاقات"],
+      ["My dream", "حلمي"],
+    ]);
+  });
+
   it("hydrates Arabic copy for legacy English/French-only versions", () => {
     const payload = copyPayload();
     const legacy = {
@@ -23,6 +42,33 @@ describe("safe questionnaire versions", () => {
     };
     const parsed = validateQuestionnairePayload(legacy);
     expect(parsed.translations.ar.screens["family-role"].options?.the_responsible_one).toBe("المسؤولة");
+  });
+
+  it("keeps archived stuck-area choices restorable with their original weights", () => {
+    const payload = copyPayload();
+    const screen = payload.screens.pop();
+    if (screen?.type !== "question") throw new Error("Missing stuck-areas question");
+    screen.options = [
+      { id: "career_purpose", weights: { performer: 2 } },
+      { id: "body_health", weights: { quiter: 2 } },
+      { id: "relationships_intimacy", weights: { harmonizer: 2 } },
+      { id: "money_receiving", weights: { performer: 2 } },
+      { id: "identity_sense_of_self", weights: { quiter: 2 } },
+      { id: "creativity_expression", weights: { harmonizer: 2 } },
+      { id: "other" },
+    ];
+    payload.screens.splice(4, 0, screen);
+    for (const locale of ["en", "fr"] as const) {
+      payload.translations[locale].screens[screen.id].options = Object.fromEntries(
+        screen.options.map(({ id }) => [id, id]),
+      );
+    }
+    const { en, fr } = payload.translations;
+    const legacy = { screens: payload.screens, translations: { en, fr } };
+    expect(validateQuestionnairePayload(legacy).translations.ar.screens[screen.id].options?.body_health)
+      .toBe("الجسد / الصحة");
+    screen.options[0].weights = { performer: 99 };
+    expect(() => validateQuestionnairePayload(legacy)).toThrow(/scoring weights/i);
   });
 
   it("allows wording, optional status, screen order, and choice order changes", () => {
