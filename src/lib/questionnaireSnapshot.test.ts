@@ -15,12 +15,17 @@ describe("safe questionnaire versions", () => {
     expect(payload.screens.filter((screen) => screen.type === "featured")).toHaveLength(1);
   });
 
-  it("ends the audit with the six revised stuck-area choices in order", () => {
+  it("ends the audit with the single-choice focus area and its six choices in order", () => {
     const payload = validateQuestionnairePayload(copyPayload());
     const screen = payload.screens.at(-1);
     if (screen?.type !== "question") throw new Error("Missing final question");
     expect(screen.id).toBe("stuck-areas");
-    expect(screen.questionType).toBe("multi");
+    expect(screen.questionType).toBe("single");
+    expect(screen.options?.some((option) => option.weights)).toBe(false);
+    expect(payload.translations.en.screens[screen.id].prompt)
+      .toBe("Which area of your life do you want your report to focus on?");
+    expect(payload.translations.ar.screens[screen.id].prompt)
+      .toBe("أيّ جانب من حياتكِ تريدين أن يركّز عليه تقريركِ؟");
     expect(screen.options?.map(({ id }) => [
       payload.translations.en.screens[screen.id].options?.[id],
       payload.translations.ar.screens[screen.id].options?.[id],
@@ -48,6 +53,8 @@ describe("safe questionnaire versions", () => {
     const payload = copyPayload();
     const screen = payload.screens.pop();
     if (screen?.type !== "question") throw new Error("Missing stuck-areas question");
+    // Archived versions stored this question as multi-select.
+    screen.questionType = "multi";
     screen.options = [
       { id: "career_purpose", weights: { performer: 2 } },
       { id: "body_health", weights: { quiter: 2 } },
@@ -69,6 +76,44 @@ describe("safe questionnaire versions", () => {
       .toBe("الجسد / الصحة");
     screen.options[0].weights = { performer: 99 };
     expect(() => validateQuestionnairePayload(legacy)).toThrow(/scoring weights/i);
+  });
+
+  it("keeps the weighted multi-select focus-area version restorable", () => {
+    const payload = copyPayload();
+    const screen = payload.screens.at(-1);
+    if (screen?.type !== "question") throw new Error("Missing stuck-areas question");
+    screen.questionType = "multi";
+    screen.options = [
+      { id: "body", weights: { quiter: 2 } },
+      { id: "money", weights: { performer: 2 } },
+      { id: "family" },
+      { id: "place" },
+      { id: "relationships", weights: { harmonizer: 2 } },
+      { id: "dream" },
+    ];
+    expect(() => validateQuestionnairePayload(payload)).not.toThrow();
+    screen.options[0].weights = { quiter: 3 };
+    expect(() => validateQuestionnairePayload(payload)).toThrow(/scoring weights/i);
+  });
+
+  it("protects the focus-area type and its unweighted choices", () => {
+    const weighted = copyPayload();
+    const screen = weighted.screens.at(-1);
+    if (screen?.type !== "question" || !screen.options?.[0]) throw new Error("Missing stuck-areas question");
+    screen.options[0].weights = { quiter: 2 };
+    expect(() => validateQuestionnairePayload(weighted)).toThrow(/scoring weights/i);
+
+    const multi = copyPayload();
+    const multiScreen = multi.screens.at(-1);
+    if (multiScreen?.type !== "question") throw new Error("Missing stuck-areas question");
+    multiScreen.questionType = "multi";
+    expect(() => validateQuestionnairePayload(multi)).toThrow(/scoring weights/i);
+
+    const text = copyPayload();
+    const textScreen = text.screens.at(-1);
+    if (textScreen?.type !== "question") throw new Error("Missing stuck-areas question");
+    textScreen.questionType = "text";
+    expect(() => validateQuestionnairePayload(text)).toThrow(/Question type is protected/);
   });
 
   it("allows wording, optional status, screen order, and choice order changes", () => {

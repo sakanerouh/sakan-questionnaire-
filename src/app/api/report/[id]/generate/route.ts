@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { generateAiReport } from "@/lib/aiReportGenerator";
-import { generatedReportSchema } from "@/lib/generatedReport";
+import { generateAiReportV2 } from "@/lib/aiReportGeneratorV2";
+import { generatedReportSchema, legacyReportBlockSchema } from "@/lib/generatedReport";
+import { focusAreaFromAnswers, generatedReportV2Schema } from "@/lib/generatedReportV2";
 import { answersSchema, localeSchema, resultSchema } from "@/lib/schemas";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { migrateLegacyAnswers } from "@/lib/questionnaireMigration";
@@ -34,6 +36,15 @@ const answerRowSchema = z.object({
 
 const toClientError = (error: unknown) =>
   error instanceof Error ? error.message : "Report generation failed.";
+
+const generatedContentSchema = z.union([generatedReportSchema, generatedReportV2Schema]);
+
+// Reports that already have v1 (or legacy template) content stay in the v1 format,
+// including when they are generated in another language.
+const isV1Family = (content: unknown) =>
+  generatedReportSchema.safeParse(content).success ||
+  (Array.isArray(content) && content.length > 0 &&
+    z.array(legacyReportBlockSchema).safeParse(content).success);
 
 export async function POST(
   request: Request,
@@ -88,7 +99,7 @@ export async function POST(
   const cachedContent = localizedContent[locale] ?? (report.result_locale === locale ? report.content : undefined);
 
   if (report.content_source === "ai" && report.generation_status === "ready") {
-    const parsed = generatedReportSchema.safeParse(cachedContent);
+    const parsed = generatedContentSchema.safeParse(cachedContent);
 
     if (parsed.success) {
       return NextResponse.json({ ok: true, content: parsed.data });
@@ -163,11 +174,25 @@ export async function POST(
     parsedAnswerRow.questionnaire_version_id,
   );
 
+  const focusArea = focusAreaFromAnswers(answers);
+  const useV1 =
+    !focusArea || isV1Family(report.content) || Object.values(localizedContent).some(isV1Family);
+
   try {
-    const content = await generateAiReport({ answers, result, locale, snapshot });
+    const content = useV1 || !focusArea
+      ? await generateAiReport({ answers, result, locale, snapshot })
+      : await generateAiReportV2({
+          answers,
+          result,
+          locale,
+          focusArea,
+          // No first name is collected before payment yet.
+          firstName: null,
+          snapshot,
+        });
     const generatedAt = new Date().toISOString();
 
-    const primaryContent = generatedReportSchema.safeParse(report.content).success;
+    const primaryContent = generatedContentSchema.safeParse(report.content).success;
     const { error: saveError } = await supabase
       .from("reports")
       .update({

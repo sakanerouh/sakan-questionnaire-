@@ -2,8 +2,6 @@ import "server-only";
 
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
-import { z } from "zod";
-import { archetypes } from "./archetypes";
 import { generatedReportSchema, type GeneratedReport } from "./generatedReport";
 import { localizedAnswersForReport, localizedArchetype } from "./localizedQuestionnaire";
 import { calculateResult } from "./scoring";
@@ -25,25 +23,6 @@ type ReportGenerationInput = {
   snapshot?: QuestionnaireSnapshot;
 };
 
-const archetypeIdSchema = z.enum(["anticipator", "performer", "harmonizer", "quiter"]);
-const scoreMapSchema = z.object({
-  anticipator: z.number(),
-  performer: z.number(),
-  harmonizer: z.number(),
-  quiter: z.number(),
-});
-
-const aiResultSchema = z.object({
-  dominant: archetypeIdSchema,
-  secondary: archetypeIdSchema,
-  scores: scoreMapSchema,
-  distribution: scoreMapSchema,
-  keyPatterns: z.array(z.string()),
-  shadowThemes: z.array(z.string()),
-  dreamSabotageThemes: z.array(z.string()),
-  protectionThemes: z.array(z.string()),
-});
-
 const systemPrompt = `You write premium SakanBody Audit reports.
 
 Rules:
@@ -57,35 +36,6 @@ Rules:
 - If you mention numeric role strength, use only the supplied 0-100 intensity scores. Do not call them percentages, do not add percent signs, and do not mention distribution shares.
 - Avoid generic filler. Make the report useful, concrete, and compassionate.
 - Return only structured JSON that matches the schema.`;
-
-const archetypePrompt = `You are an expert SakanBody protective role analyst.
-
-Rules:
-- Choose the dominant and secondary protective roles from the four provided roles only.
-- Base the choice on the user's questionnaire answers, not on a precomputed score.
-- The secondary protective role must be different from the dominant protective role.
-- Scores should be comparative intensity scores from 0 to 100.
-- Distribution should be percentages that roughly total 100.
-- Scores and distribution are different metrics. If explanatory prose is generated later, it should cite scores as 0-100 intensity scores, not percentages.
-- Extract concrete patterns from the answers. Do not diagnose, treat, or claim medical or therapeutic authority.
-- For extracted themes, return exact stable option IDs from the supplied selections, never translated labels.
-- Return only structured JSON that matches the schema.`;
-
-const archetypeReference = Object.fromEntries(
-  Object.entries(archetypes).map(([id, meta]) => [
-    id,
-    {
-      name: meta.name,
-      short: meta.short,
-      coreProtection: meta.coreProtection,
-      bodyStrategy: meta.bodyStrategy,
-      coreFear: meta.coreFear,
-      strategy: meta.strategy,
-      promise: meta.promise,
-      currency: meta.currency,
-    },
-  ]),
-);
 
 const createOpenAIClient = () => {
   const apiKey = process.env.OPENAI_API_KEY;
@@ -101,70 +51,17 @@ const getReportModel = () => process.env.OPENAI_REPORT_MODEL?.trim() || "gpt-5.5
 const getReportMaxOutputTokens = () =>
   Number(process.env.OPENAI_REPORT_MAX_OUTPUT_TOKENS ?? 9000);
 
+/**
+ * Roles, scores and distribution come from the deterministic, normalized scoring in
+ * calculateResult. The model no longer picks or re-scores roles.
+ */
 export async function generateAiResult({
   sessionId,
   answers,
   locale,
   snapshot = bundledQuestionnaireSnapshot,
 }: ResultGenerationInput): Promise<SakanResult> {
-  const openai = createOpenAIClient();
-  const model = getReportModel();
-
-  const response = await openai.responses.parse({
-    model,
-    input: [
-      {
-        role: "system",
-        content: archetypePrompt,
-      },
-      {
-        role: "user",
-        content: JSON.stringify({
-          task:
-            "Analyze these questionnaire answers and decide the SakanBody protective role result.",
-          protectiveRoles: archetypeReference,
-          answers: localizedAnswersForReport(answers, locale, snapshot),
-        }),
-      },
-    ],
-    max_output_tokens: 2500,
-    reasoning: { effort: "medium" },
-    text: {
-      format: zodTextFormat(aiResultSchema, "sakanbody_ai_archetype_result"),
-    },
-  });
-
-  const parsed = response.output_parsed;
-
-  if (!parsed) {
-    throw new Error("The model did not return a structured protective role result.");
-  }
-
-  const result = aiResultSchema.parse(parsed);
-  const stableThemes = calculateResult(sessionId, answers, locale, snapshot.screens);
-  const secondary =
-    result.secondary === result.dominant
-      ? (Object.entries(result.scores)
-          .filter(([id]) => id !== result.dominant)
-          .sort(([, a], [, b]) => b - a)[0]?.[0] as SakanResult["secondary"] | undefined)
-      : result.secondary;
-
-  if (!secondary) {
-    throw new Error("The model did not identify a valid secondary protective role.");
-  }
-
-  return {
-    ...result,
-    secondary,
-    id: globalThis.crypto?.randomUUID?.() ?? `${sessionId}-${Date.now()}`,
-    sessionId,
-    keyPatterns: stableThemes.keyPatterns,
-    shadowThemes: stableThemes.shadowThemes,
-    dreamSabotageThemes: stableThemes.dreamSabotageThemes,
-    protectionThemes: stableThemes.protectionThemes,
-    completedAt: new Date().toISOString(),
-    resultLocale: locale,
-  };
+  return calculateResult(sessionId, answers, locale, snapshot.screens);
 }
 
 export async function generateAiReport({

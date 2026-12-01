@@ -2,18 +2,43 @@ import { z } from "zod";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
 import ar from "../messages/ar.json";
-import { questionnaireScreens, type Option, type Screen } from "./questionnaire";
+import { questionnaireScreens, type Option, type QuestionType, type Screen } from "./questionnaire";
 
-// Archived versions can still be read and restored with their original scoring.
-const legacyStuckAreaOptions: Option[] = [
-  { id: "career_purpose", weights: { performer: 2 } },
-  { id: "body_health", weights: { quiter: 2 } },
-  { id: "relationships_intimacy", weights: { harmonizer: 2 } },
-  { id: "money_receiving", weights: { performer: 2 } },
-  { id: "identity_sense_of_self", weights: { quiter: 2 } },
-  { id: "creativity_expression", weights: { harmonizer: 2 } },
-  { id: "other" },
+// Archived versions can still be read and restored with their original definition.
+// (Role scoring ignores stuck-areas now, whatever its stored weights.)
+const legacyStuckAreaVariants: Array<{ questionType: QuestionType; options: Option[] }> = [
+  {
+    questionType: "multi",
+    options: [
+      { id: "career_purpose", weights: { performer: 2 } },
+      { id: "body_health", weights: { quiter: 2 } },
+      { id: "relationships_intimacy", weights: { harmonizer: 2 } },
+      { id: "money_receiving", weights: { performer: 2 } },
+      { id: "identity_sense_of_self", weights: { quiter: 2 } },
+      { id: "creativity_expression", weights: { harmonizer: 2 } },
+      { id: "other" },
+    ],
+  },
+  // 2026-12-01: moved to the end with six choices, still multi-select and weighted.
+  {
+    questionType: "multi",
+    options: [
+      { id: "body", weights: { quiter: 2 } },
+      { id: "money", weights: { performer: 2 } },
+      { id: "family" },
+      { id: "place" },
+      { id: "relationships", weights: { harmonizer: 2 } },
+      { id: "dream" },
+    ],
+  },
 ];
+
+const legacyStuckAreaVariant = (questionType: QuestionType, options: Option[]) =>
+  legacyStuckAreaVariants.find(
+    (variant) =>
+      variant.questionType === questionType &&
+      variant.options.some((option) => options.some((candidate) => candidate.id === option.id)),
+  );
 
 const legacyStuckAreaArabicOptions = {
   career_purpose: "المهنة / الهدف",
@@ -179,15 +204,16 @@ export function validateQuestionnairePayload(input: unknown): QuestionnairePaylo
     }
 
     if (screen.type === "question" && baseline.type === "question") {
-      if (screen.questionType !== baseline.questionType) {
+      const options = screen.options ?? [];
+      const candidateOptions = new Map(options.map((option) => [option.id, option]));
+      const legacy = screen.id === "stuck-areas" && screen.questionType !== baseline.questionType
+        ? legacyStuckAreaVariant(screen.questionType, options)
+        : undefined;
+      if (screen.questionType !== baseline.questionType && !legacy) {
         throw new Error(`Question type is protected for ${screen.id}.`);
       }
 
-      const options = screen.options ?? [];
-      const candidateOptions = new Map(options.map((option) => [option.id, option]));
-      const baselineOptions = screen.id === "stuck-areas" && candidateOptions.has("career_purpose")
-        ? legacyStuckAreaOptions
-        : baseline.options ?? [];
+      const baselineOptions = legacy?.options ?? baseline.options ?? [];
       if (options.length !== baselineOptions.length || candidateOptions.size !== options.length) {
         throw new Error(`Choices cannot be added or removed for ${screen.id}.`);
       }

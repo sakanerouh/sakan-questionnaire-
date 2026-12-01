@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { generatedReportV2Schema } from "./generatedReportV2";
 
 export const legacyReportBlockSchema = z.object({
   title: z.string(),
@@ -30,8 +31,10 @@ export const generatedReportSchema = z.object({
   disclaimer: z.string(),
 });
 
+// v1 is tried first; a v2 report never matches it (no reportTitle/blocks/sevenDayPlan).
 export const reportContentSchema = z.union([
   generatedReportSchema,
+  generatedReportV2Schema,
   z.array(legacyReportBlockSchema),
 ]);
 

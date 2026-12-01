@@ -2003,13 +2003,13 @@ export const questionnaireScreens: Screen[] = [
     "id": "stuck-areas",
     "type": "question",
     "sectionId": "audit_focus",
-    "questionType": "multi",
+    "questionType": "single",
     "options": [
-      { "id": "body", "weights": { "quiter": 2 } },
-      { "id": "money", "weights": { "performer": 2 } },
+      { "id": "body" },
+      { "id": "money" },
       { "id": "family" },
       { "id": "place" },
-      { "id": "relationships", "weights": { "harmonizer": 2 } },
+      { "id": "relationships" },
       { "id": "dream" }
     ]
   }

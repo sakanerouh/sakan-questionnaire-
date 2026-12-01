@@ -335,6 +335,55 @@
     "sevenDayPlan": "Parcours d’intégration sur sept jours",
     "day": "Jour {day}"
   },
+  "reportV2": {
+    "areaEyebrow": "Your area",
+    "area": {
+      "body": "Your body",
+      "money": "Money",
+      "family": "Family",
+      "place": "A place",
+      "relationships": "Relationships",
+      "dream": "Your dream"
+    },
+    "areaIn": {
+      "body": "in your body.",
+      "money": "in money.",
+      "family": "in your family.",
+      "place": "in the place you live.",
+      "relationships": "in your relationships.",
+      "dream": "in your dream."
+    },
+    "hello": "Here is your pattern —",
+    "part1Title": "Part one · Your focus",
+    "part1Body": "Your area, and your first step there. Start here.",
+    "part2Title": "Part two · Your whole pattern",
+    "part2Body": "The bigger picture, for when you want to go deeper.",
+    "s1Eyebrow": "01 · Your pattern, in brief",
+    "s1Title": "Four protectors. Two are driving.",
+    "gift": "Gift",
+    "burden": "Burden",
+    "s2Eyebrow": "02 · The silent promises you keep to belong",
+    "s2Title": "Promises you never chose to make",
+    "s2Note": "Taken from your own answers, in your words or close to them.",
+    "s3Eyebrow": "03 · How it shows up · {area}",
+    "s3Title": "The promises walk into every moment",
+    "costs": "What it costs you",
+    "s4Eyebrow": "04 · Your first shift",
+    "s4Title": "One practice. Seven days.",
+    "day": "Day {day}",
+    "s5Eyebrow": "05 · The ripple",
+    "s5Title": "When this softens, you'll feel it here next",
+    "s6Eyebrow": "06 · Before our conversation",
+    "s6Title": "Three questions to bring with you",
+    "book": "Book your 45-minute conversation",
+    "p2Eyebrow": "Part two",
+    "p2Title": "Your whole pattern",
+    "p2Body": "The bigger picture behind your pattern. Read it slowly, all at once or a piece at a time, and come back to it whenever another part of your life asks for attention.",
+    "travelsTitle": "Your pattern travels with you",
+    "travelsBody": "When another part of your life asks for attention, come back to these pages. The same promises are at work there, and now you know their names.",
+    "quote": "The way you learned to see yourself doesn't have to be the only way you see yourself.",
+    "disclaimer": "This report is for self-reflection only. It is not a diagnosis, therapy, medical care or crisis support. If anything here feels overwhelming, please reach out to a qualified professional."
+  },
   "questionnaire": {
     "sections": {
       "orientation": "Orientation",
@@ -366,7 +415,7 @@
         "placeholder": "Je continue de ressentir..."
       },
       "stuck-areas": {
-        "prompt": "Où vous sentez-vous le plus coincé ou le plus « en boucle » dans votre vie actuellement ?",
+        "prompt": "Sur quel domaine de votre vie souhaitez-vous que votre rapport se concentre ?",
         "options": {
           "body": "Mon corps",
           "money": "L’argent",
