@@ -2,7 +2,28 @@ import { z } from "zod";
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
 import ar from "../messages/ar.json";
-import { questionnaireScreens, type Screen } from "./questionnaire";
+import { questionnaireScreens, type Option, type Screen } from "./questionnaire";
+
+// Archived versions can still be read and restored with their original scoring.
+const legacyStuckAreaOptions: Option[] = [
+  { id: "career_purpose", weights: { performer: 2 } },
+  { id: "body_health", weights: { quiter: 2 } },
+  { id: "relationships_intimacy", weights: { harmonizer: 2 } },
+  { id: "money_receiving", weights: { performer: 2 } },
+  { id: "identity_sense_of_self", weights: { quiter: 2 } },
+  { id: "creativity_expression", weights: { harmonizer: 2 } },
+  { id: "other" },
+];
+
+const legacyStuckAreaArabicOptions = {
+  career_purpose: "المهنة / الهدف",
+  body_health: "الجسد / الصحة",
+  relationships_intimacy: "العلاقات / الحميمية",
+  money_receiving: "المال / التلقي",
+  identity_sense_of_self: "الهوية / الإحساس بالذات",
+  creativity_expression: "الإبداع / التعبير",
+  other: "أخرى",
+};
 
 const archetypeWeightsSchema = z
   .object({
@@ -64,7 +85,19 @@ export const questionnairePayloadSchema = z.object({
       const translations = value as Record<string, unknown>;
       return {
         ...translations,
-        ar: translations.ar ?? ar.questionnaire,
+        ar: translations.ar ?? {
+          ...ar.questionnaire,
+          screens: {
+            ...ar.questionnaire.screens,
+            "stuck-areas": {
+              ...ar.questionnaire.screens["stuck-areas"],
+              options: {
+                ...ar.questionnaire.screens["stuck-areas"].options,
+                ...legacyStuckAreaArabicOptions,
+              },
+            },
+          },
+        },
       };
     },
     z.object({
@@ -150,9 +183,12 @@ export function validateQuestionnairePayload(input: unknown): QuestionnairePaylo
         throw new Error(`Question type is protected for ${screen.id}.`);
       }
 
-      const candidateOptions = new Map((screen.options ?? []).map((option) => [option.id, option]));
-      const baselineOptions = baseline.options ?? [];
-      if (candidateOptions.size !== baselineOptions.length) {
+      const options = screen.options ?? [];
+      const candidateOptions = new Map(options.map((option) => [option.id, option]));
+      const baselineOptions = screen.id === "stuck-areas" && candidateOptions.has("career_purpose")
+        ? legacyStuckAreaOptions
+        : baseline.options ?? [];
+      if (options.length !== baselineOptions.length || candidateOptions.size !== options.length) {
         throw new Error(`Choices cannot be added or removed for ${screen.id}.`);
       }
       for (const option of baselineOptions) {

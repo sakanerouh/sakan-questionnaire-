@@ -368,13 +368,12 @@
       "stuck-areas": {
         "prompt": "Où vous sentez-vous le plus coincé ou le plus « en boucle » dans votre vie actuellement ?",
         "options": {
-          "career_purpose": "Carrière / vocation",
-          "body_health": "Corps / santé",
-          "relationships_intimacy": "Relations / intimité",
-          "money_receiving": "Argent / recevoir",
-          "identity_sense_of_self": "Identité / sentiment de soi",
-          "creativity_expression": "Créativité / expression",
-          "other": "Autre"
+          "body": "Mon corps",
+          "money": "L’argent",
+          "family": "La famille",
+          "place": "Un lieu",
+          "relationships": "Les relations",
+          "dream": "Mon rêve"
         }
       },
       "first-25": {
