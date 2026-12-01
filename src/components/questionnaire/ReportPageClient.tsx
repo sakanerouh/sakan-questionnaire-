@@ -12,11 +12,13 @@ import {
   type GeneratedReport,
   type ReportContent,
 } from "@/lib/generatedReport";
+import { isReportV2, type GeneratedReportV2 } from "@/lib/generatedReportV2";
 import { normalizeProtectiveRoleCopy } from "@/lib/protectiveRoleCopy";
 import type { SakanResult } from "@/lib/schemas";
 import { ArchetypeChart } from "./ArchetypeChart";
 import { PracticeCard } from "./PracticeCard";
 import { ReportSection } from "./ReportSection";
+import { ReportV2View } from "./ReportV2View";
 
 type LoadedReport = {
   content: ReportContent | null;
@@ -99,6 +101,7 @@ export function ReportPageClient({ id }: { id: string }) {
   const locale = useLocale() as AppLocale;
   const t = useTranslations("reportUi");
   const roles = useTranslations("archetypes");
+  const v2 = useTranslations("reportV2");
   const mountedRef = useRef(true);
   const [report, setReport] = useState<LoadedReport | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
@@ -199,7 +202,7 @@ export function ReportPageClient({ id }: { id: string }) {
         body: JSON.stringify({ locale }),
       });
       const data = (await response.json()) as {
-        content?: GeneratedReport;
+        content?: GeneratedReport | GeneratedReportV2;
         error?: string;
       };
 
@@ -226,7 +229,7 @@ export function ReportPageClient({ id }: { id: string }) {
       if (
         latest &&
         latest.contentSource !== "fallback" &&
-        isGeneratedReport(latest.content)
+        (isGeneratedReport(latest.content) || isReportV2(latest.content))
       ) {
         return;
       }
@@ -264,12 +267,20 @@ export function ReportPageClient({ id }: { id: string }) {
         : null,
     [report],
   );
+  const v2Content = useMemo(
+    () =>
+      report && report.contentSource !== "fallback" && isReportV2(report.content)
+        ? report.content
+        : null,
+    [report],
+  );
+  const hasContent = Boolean(generatedContent || v2Content);
   const unlocked = report
     ? ["paid", "demo_unlocked"].includes(report.paymentStatus)
     : false;
 
   useEffect(() => {
-    if (!report || generatedContent || !unlocked || generating || generationAttempted) {
+    if (!report || hasContent || !unlocked || generating || generationAttempted) {
       return;
     }
 
@@ -284,7 +295,7 @@ export function ReportPageClient({ id }: { id: string }) {
     return () => window.cancelAnimationFrame(frame);
   }, [
     generateReport,
-    generatedContent,
+    hasContent,
     generating,
     generationAttempted,
     report,
@@ -292,7 +303,7 @@ export function ReportPageClient({ id }: { id: string }) {
   ]);
 
   useEffect(() => {
-    if (!report || generatedContent || !unlocked || report.generationStatus === "failed") {
+    if (!report || hasContent || !unlocked || report.generationStatus === "failed") {
       return;
     }
 
@@ -313,7 +324,7 @@ export function ReportPageClient({ id }: { id: string }) {
     return () => window.clearInterval(interval);
   }, [
     fetchReport,
-    generatedContent,
+    hasContent,
     generating,
     generationAttempted,
     report,
@@ -354,7 +365,7 @@ export function ReportPageClient({ id }: { id: string }) {
 
   const dominantName = roles(`${report.result.dominant}.name`);
   const secondaryName = roles(`${report.result.secondary}.name`);
-  const pdfAvailable = Boolean(generatedContent);
+  const pdfAvailable = hasContent;
   const downloadPdf = async () => {
     if (!pdfAvailable || downloadingPdf) return;
 
@@ -362,15 +373,18 @@ export function ReportPageClient({ id }: { id: string }) {
     setPdfError(null);
 
     try {
-      const response = await fetch(`/api/report/${encodeURIComponent(id)}/pdf`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          content: report.content,
-          result: report.result,
-          locale,
-        }),
-      });
+      // v2 PDFs are rendered on the server from the stored report.
+      const response = v2Content
+        ? await fetch(`/api/report/${encodeURIComponent(id)}/pdf?locale=${locale}`, { cache: "no-store" })
+        : await fetch(`/api/report/${encodeURIComponent(id)}/pdf`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              content: report.content,
+              result: report.result,
+              locale,
+            }),
+          });
 
       if (!response.ok) {
         throw new Error(t("pdfError"));
@@ -423,7 +437,7 @@ export function ReportPageClient({ id }: { id: string }) {
           </p>
         )}
 
-        {generatedContent && unlocked && (
+        {hasContent && unlocked && (
           <div className="mb-6">
             <ReportNextSteps locale={locale} />
           </div>
@@ -436,12 +450,16 @@ export function ReportPageClient({ id }: { id: string }) {
           <h1 className="mt-4 text-4xl font-semibold leading-tight sm:text-6xl">
             {generatedContent
               ? normalizeProtectiveRoleCopy(generatedContent.reportTitle)
-              : dominantName}
+              : v2Content
+                ? `${v2("hello")} ${v2(`areaIn.${v2Content.focusArea}`)}`
+                : dominantName}
           </h1>
           <p className="mt-5 max-w-3xl text-lg leading-8 text-[#f8ead7]">
             {generatedContent
               ? normalizeProtectiveRoleCopy(generatedContent.reportSubtitle)
-              : t("fallbackSubtitle", { dominant: roles(`${report.result.dominant}.short`), secondary: secondaryName })}
+              : v2Content
+                ? `${dominantName} · ${secondaryName}`
+                : t("fallbackSubtitle", { dominant: roles(`${report.result.dominant}.short`), secondary: secondaryName })}
           </p>
         </section>
 
@@ -449,7 +467,7 @@ export function ReportPageClient({ id }: { id: string }) {
           <ArchetypeChart scores={report.result.scores} />
         </div>
 
-        {!generatedContent && unlocked && (
+        {!hasContent && unlocked && (
           <GeneratingReportPanel
             error={report.generationStatus === "failed" ? report.generationError : null}
             generating={generating}
@@ -457,7 +475,7 @@ export function ReportPageClient({ id }: { id: string }) {
           />
         )}
 
-        {!generatedContent && !unlocked && report.paymentStatus !== "local" && (
+        {!hasContent && !unlocked && report.paymentStatus !== "local" && (
           <section className="mt-6 rounded-[8px] border border-[#e4cda9] bg-[#fffaf2]/78 p-6 shadow-[0_18px_55px_rgba(75,47,32,0.08)] sm:p-8">
             <h2 className="text-2xl font-semibold text-[#352317]">{t("lockedTitle")}</h2>
             <p className="mt-4 text-base leading-8 text-[#5d402d]">
@@ -467,6 +485,7 @@ export function ReportPageClient({ id }: { id: string }) {
         )}
 
         <div className="mt-6 grid gap-5">
+          {v2Content && <ReportV2View content={v2Content} result={report.result} />}
           {generatedContent && (
             <>
               <ReportSection

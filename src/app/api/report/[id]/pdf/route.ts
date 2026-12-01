@@ -19,8 +19,13 @@ import { writePdfText } from "@/lib/pdfText";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getDictionary, localizedArchetype } from "@/lib/localizedQuestionnaire";
 import { localeSchema, type SupportedLocale } from "@/lib/schemas";
+import { isReportV2, type GeneratedReportV2 } from "@/lib/generatedReportV2";
+import { renderReportHtml } from "@/lib/reportHtml";
+import { htmlToPdf } from "@/lib/reportPdf";
 
 export const runtime = "nodejs";
+// v2 PDFs are printed by headless Chromium.
+export const maxDuration = 60;
 
 const unlockedStatuses = new Set(["paid", "demo_unlocked"]);
 
@@ -269,6 +274,36 @@ const buildPdf = async (content: PdfContent, result: PdfResult, locale: Supporte
   return pdf;
 };
 
+const bookingUrl = (locale: SupportedLocale) => {
+  const configured = (locale === "ar" ? process.env.TIDYCAL_URL_AR : process.env.TIDYCAL_URL_EN)?.trim();
+  if (configured) return configured;
+  // Without a TidyCal link, point to the next-steps page (WhatsApp booking).
+  const site = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000").replace(/\/$/, "");
+  return `${site}/${locale === "ar" ? "ar" : "en"}/next-steps`;
+};
+
+const buildV2Pdf = (content: GeneratedReportV2, result: PdfResult, locale: SupportedLocale) =>
+  htmlToPdf(
+    renderReportHtml({
+      content,
+      locale,
+      dominant: result.dominant,
+      secondary: result.secondary,
+      scores: Object.fromEntries(
+        archetypeOrder.map((id) => [id, result.scores[id] ?? result.distribution[id] ?? 0]),
+      ) as Record<(typeof archetypeOrder)[number], number>,
+      roleNames: Object.fromEntries(
+        archetypeOrder.map((id) => [id, localizedArchetype(locale, id).name]),
+      ) as Record<(typeof archetypeOrder)[number], string>,
+      rolePromises: Object.fromEntries(
+        archetypeOrder.map((id) => [id, localizedArchetype(locale, id).promise]),
+      ) as Record<(typeof archetypeOrder)[number], string>,
+      // No first name is collected before payment yet.
+      firstName: null,
+      bookingUrl: bookingUrl(locale),
+    }),
+  );
+
 const pdfResponse = (pdf: Buffer, id: string) =>
   new Response(new Uint8Array(pdf), {
     headers: {
@@ -340,7 +375,9 @@ export async function GET(
   }
 
   const result = resultRowSchema.parse(resultRow);
-  const pdf = await buildPdf(toPdfContent(content, result, locale), result, locale);
+  const pdf = isReportV2(content)
+    ? await buildV2Pdf(content, result, locale)
+    : await buildPdf(toPdfContent(content, result, locale), result, locale);
 
   return pdfResponse(pdf, id);
 }
@@ -360,6 +397,13 @@ export async function POST(
   }
 
   const { content, result, locale } = parsed.data;
+  // v2 PDFs are rendered from the stored report only (GET), never from a posted payload.
+  if (isReportV2(content)) {
+    return NextResponse.json(
+      { ok: false, error: "Download this report with GET." },
+      { status: 400 },
+    );
+  }
   const pdf = await buildPdf(toPdfContent(content, result, locale), result, locale);
 
   return pdfResponse(pdf, id);
