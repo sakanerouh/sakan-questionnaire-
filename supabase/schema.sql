@@ -624,3 +624,9 @@ language sql stable security invoker set search_path = '' as $$
 $$;
 
 commit;
+
+-- "Before we begin" details; aligned with 20261203120000_audit_begin_details.sql.
+alter table public.anonymous_sessions
+  add column if not exists first_name text check (first_name is null or char_length(first_name) between 1 and 100),
+  add column if not exists marketing_opt_in boolean,
+  add column if not exists consented_at timestamptz;

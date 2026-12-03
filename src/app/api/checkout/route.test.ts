@@ -13,7 +13,8 @@ import { AuditError } from "@/lib/audit/http";
 
 function request(body: Record<string, unknown> = {}, origin = "https://example.com") {
   return new Request("https://example.com/api/checkout", { method: "POST", headers: { "content-type": "application/json", origin },
-    body: JSON.stringify({ sessionId: "audit", email: "client@example.com", locale: "en", ...body }) });
+    body: JSON.stringify({ sessionId: "audit", email: "client@example.com", locale: "en",
+      firstName: "Sara", marketingOptIn: true, consent: true, ...body }) });
 }
 
 describe("audit checkout", () => {
@@ -53,6 +54,22 @@ describe("audit checkout", () => {
       success_url: "https://example.com/en/questionnaire/payment?checkout_session_id={CHECKOUT_SESSION_ID}",
       cancel_url: "https://example.com/en/questionnaire/payment?checkout=cancelled", metadata: { sessionId: "audit", paymentId: "payment", locale: "en" } }), { idempotencyKey: "audit-payment" });
   });
+  it("saves the first name, updates choice and consent time before opening a new audit's checkout", async () => {
+    const sessions = queryResult(null);
+    mocks.from.mockImplementation((table: string) => (table === "anonymous_sessions" ? sessions : queryResult(null)));
+    expect((await POST(request())).status).toBe(200);
+    expect(sessions.update).toHaveBeenCalledWith({ first_name: "Sara", marketing_opt_in: true, consented_at: expect.any(String) });
+    expect(sessions.eq).toHaveBeenCalledWith("id", "audit");
+  });
+  it.each([{ consent: false }, { consent: undefined }, { firstName: "  " }, { firstName: undefined }])(
+    "requires a first name and the consent tick-box for a new audit (%j)", async (body) => {
+      expect((await POST(request(body))).status).toBe(400);
+      expect(mocks.prepare).not.toHaveBeenCalled(); expect(mocks.create).not.toHaveBeenCalled();
+    });
+  it("does not open checkout when the details cannot be saved", async () => {
+    mocks.from.mockImplementation(() => queryResult(null, { message: "column missing" }));
+    expect((await POST(request())).status).toBe(503); expect(mocks.prepare).not.toHaveBeenCalled();
+  });
   it("reuses an open checkout without creating another", async () => {
     mocks.prepare.mockResolvedValue({ id: "payment", stripe_checkout_session_id: "cs_open" });
     mocks.retrieve.mockResolvedValue({ status: "open", url: "https://checkout.stripe.com/open" });
@@ -72,7 +89,7 @@ describe("audit checkout", () => {
   it("retains the legacy report-payment return path and ownership check", async () => {
     mocks.access.mockResolvedValue({ session: { id: "audit", payment_flow: "post_audit", locale: "ar" } });
     mocks.from.mockImplementation(() => queryResult({ payment_status: "locked" }));
-    expect((await POST(request({ reportId: "report" }))).status).toBe(200);
+    expect((await POST(request({ reportId: "report", firstName: undefined, marketingOptIn: undefined, consent: undefined }))).status).toBe(200);
     expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ success_url: "https://example.com/ar/report/report?checkout_session_id={CHECKOUT_SESSION_ID}",
       metadata: expect.objectContaining({ reportId: "report" }) }), expect.anything());
   });

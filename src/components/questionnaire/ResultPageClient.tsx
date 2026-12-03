@@ -4,11 +4,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { SakanStatus, SakanTop } from "@/components/sakan/Brand";
+import { ReportReadyPage } from "@/components/sakan/ReportReadyPage";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { useQuestionnaireStore } from "@/lib/questionnaireStore";
 import type { SakanResult } from "@/lib/schemas";
 import { focusAreaFromAnswers } from "@/lib/generatedReportV2";
+import { isUnlocked, type LoadedReport } from "@/lib/reportClient";
 import { ResultTeaser } from "./ResultTeaser";
 
 export function ResultPageClient({ bookingUrl }: { bookingUrl?: string }) {
@@ -17,7 +19,7 @@ export function ResultPageClient({ bookingUrl }: { bookingUrl?: string }) {
   const t = useTranslations("resultUi");
   const [mounted, setMounted] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
-  const [unlocked, setUnlocked] = useState<boolean | null>(null);
+  const [report, setReport] = useState<LoadedReport | null>(null);
   const [accessError, setAccessError] = useState(false);
   const [accessAttempt, setAccessAttempt] = useState(0);
   const checkout = useTranslations("auditCheckout");
@@ -79,16 +81,16 @@ export function ResultPageClient({ bookingUrl }: { bookingUrl?: string }) {
     fetch(`/api/report/${encodeURIComponent(result.id)}?locale=${locale}`, { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Report access could not be checked.");
-        const data = await response.json();
+        const data = (await response.json()) as { report: LoadedReport };
         if (!controller.signal.aborted) {
-          setUnlocked(["paid", "demo_unlocked"].includes(data.report.paymentStatus));
+          setReport(data.report);
           setAccessError(false);
         }
       }).catch(() => { if (!controller.signal.aborted) setAccessError(true); });
     return () => controller.abort();
   }, [mounted, result, locale, accessAttempt]);
 
-  if (!mounted || !result || unlocked === null) {
+  if (!mounted || !result || !report) {
     return (
       <SakanStatus
         body={accessError ? checkout("accessError") : analysisError ?? t("preparing")}
@@ -103,6 +105,12 @@ export function ResultPageClient({ bookingUrl }: { bookingUrl?: string }) {
     );
   }
 
+  // Paid audits: step 4, "Your report is ready".
+  if (isUnlocked(report)) {
+    return <ReportReadyPage result={result} area={focusAreaFromAnswers(answers)} bookingUrl={bookingUrl} initialReport={report} />;
+  }
+
+  // Older audits that pay after the questions.
   return (
     <main className="sb-page">
       <SakanTop>
@@ -113,7 +121,7 @@ export function ResultPageClient({ bookingUrl }: { bookingUrl?: string }) {
           {t("returnToAnswers")}
         </Link>
       </div>
-      <ResultTeaser result={result} unlocked={unlocked} area={focusAreaFromAnswers(answers)} bookingUrl={bookingUrl} />
+      <ResultTeaser result={result} />
     </main>
   );
 }

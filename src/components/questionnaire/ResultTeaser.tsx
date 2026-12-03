@@ -1,51 +1,19 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { SakanFooter, withBdi } from "@/components/sakan/Brand";
-import { BookingCard, MainRoleCard, RoleBars } from "@/components/sakan/ReportReady";
-import type { FocusArea } from "@/lib/generatedReportV2";
+import { SakanFooter } from "@/components/sakan/Brand";
+import { RoleBars } from "@/components/sakan/ReportReady";
 import type { SakanResult } from "@/lib/schemas";
 import { LockedPreviewCard } from "./LockedPreviewCard";
 import { PaymentWall } from "./PaymentWall";
-import { Link } from "@/i18n/navigation";
 
-export function ResultTeaser({
-  result,
-  unlocked = false,
-  area,
-  bookingUrl,
-}: {
-  result: SakanResult;
-  unlocked?: boolean;
-  area: FocusArea | null;
-  bookingUrl?: string;
-}) {
+/** Older flow: the result summary before the report is paid for. Paid audits see ReportReadyPage instead. */
+export function ResultTeaser({ result }: { result: SakanResult }) {
   const t = useTranslations("resultUi");
-  const checkout = useTranslations("auditCheckout");
   const ready = useTranslations("reportReady");
-  const v2 = useTranslations("reportV2");
   const roles = useTranslations("archetypes");
   const lockedSections = t.raw("lockedSections") as string[];
 
-  if (unlocked) {
-    return (
-      <>
-        <div className="sb-wrap sb-fade-in flex flex-col gap-[18px]">
-          {area && <span className="sb-chip self-start">{v2(`area.${area}`)}</span>}
-          <p className="sb-eyebrow">{withBdi(ready("eyebrow"))}</p>
-          <h1 className="sb-h1">{ready.rich("thanks", { em: (chunks) => <em>{chunks}</em> })}</h1>
-          <MainRoleCard role={result.dominant} />
-          <Link href={`/report/${result.id}`} className="sb-btn w-full">
-            {checkout("openReport")}
-          </Link>
-          <BookingCard bookingUrl={bookingUrl} />
-        </div>
-        <SakanFooter quote={ready("brandQuote")} />
-      </>
-    );
-  }
-
-  // Older flow: the report is paid for after the questionnaire.
   const dominantName = roles(`${result.dominant}.name`);
   const secondaryName = roles(`${result.secondary}.name`);
 

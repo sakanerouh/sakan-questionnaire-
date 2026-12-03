@@ -16,7 +16,7 @@ export async function getAuditContacts(input: unknown) {
     // Fail visibly instead of silently exporting only a subset of contacts.
     if (offset >= 50000) throw new Error("Too many audit sessions. Narrow the date or language filters.");
     let query = supabase.from("anonymous_sessions")
-      .select("email, locale, created_at, questionnaire_responses(completed)")
+      .select("email, locale, created_at, first_name, marketing_opt_in, questionnaire_responses(completed)")
       .not("email", "is", null)
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })

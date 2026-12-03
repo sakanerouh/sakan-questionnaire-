@@ -9,7 +9,8 @@ import { demoEnabled } from "@/lib/audit/access";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const locale = normalizeLocale((await params).locale);
   const t = await getTranslations({ locale, namespace: "auditCheckout" });
-  return localizedMetadata({ locale, pathname: "questionnaire/checkout", title: t("title"), description: t("description") });
+  const begin = await getTranslations({ locale, namespace: "beginPage" });
+  return localizedMetadata({ locale, pathname: "questionnaire/checkout", title: begin("metaTitle"), description: t("description") });
 }
 export default async function CheckoutPage({ params }: { params: Promise<{ locale: string }> }) {
   await connection();

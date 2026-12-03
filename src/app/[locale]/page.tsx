@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { LandingPage } from "@/components/LandingPage";
+import { SalesPage } from "@/components/sales/SalesPage";
 import { localizedMetadata } from "@/i18n/metadata";
 import { Link } from "@/i18n/navigation";
 import { normalizeLocale } from "@/i18n/routing";
@@ -18,7 +18,7 @@ export default async function Home({ params }: Props) {
   setRequestLocale(locale);
   return (
     <>
-      <LandingPage />
+      <SalesPage />
       {process.env.NODE_ENV === "development" && (
         <nav
           aria-label="Developer shortcuts"

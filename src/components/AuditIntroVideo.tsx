@@ -9,11 +9,13 @@ import styles from "./AuditIntroVideo.module.css";
 
 const videoId = "i2loaCPP9MU";
 
-export function AuditIntroVideo({ preview = false, onContinue, triggerContent, triggerClassName }: {
+export function AuditIntroVideo({ preview = false, onContinue, triggerContent, triggerClassName, triggerLabel }: {
   preview?: boolean;
   onContinue?: () => void;
   triggerContent?: ReactNode;
   triggerClassName?: string;
+  /** Accessible name for a trigger that shows only an icon (the sales page's play button). */
+  triggerLabel?: string;
 }) {
   const t = useTranslations("auditVideo");
   const locale = useLocale();
@@ -33,7 +35,7 @@ export function AuditIntroVideo({ preview = false, onContinue, triggerContent, t
 
   return (
     <div className={triggerContent ? styles.ctaRoot : styles.root}>
-      <button type="button" className={triggerClassName ?? (preview ? styles.preview : styles.trigger)} aria-haspopup="dialog" onClick={() => {
+      <button type="button" className={triggerClassName ?? (preview ? styles.preview : styles.trigger)} aria-haspopup="dialog" aria-label={triggerLabel} onClick={() => {
         dialogRef.current?.showModal();
         setOpen(true);
       }}>

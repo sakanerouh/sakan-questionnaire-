@@ -15,10 +15,3 @@ export type AuditAccessState = {
 };
 
 export type AuditPrice = { amount: number; currency: string } | null;
-
-export function formatAuditPrice(price: AuditPrice, locale: string) {
-  if (!price) return null;
-  return new Intl.NumberFormat(locale === "ar" ? "ar-MA" : "en", {
-    style: "currency", currency: price.currency,
-  }).format(price.amount);
-}

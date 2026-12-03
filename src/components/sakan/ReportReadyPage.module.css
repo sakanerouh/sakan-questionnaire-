@@ -1,0 +1,63 @@
+/* Step 4, "Your report is ready". Values come from the handoff reference HTML; `.ar` holds the Arabic differences. */
+
+.page { font-size: 1.05rem; line-height: 1.7; }
+.ar { font-size: 1.08rem; line-height: 1.9; }
+.page :where(p, h1, h2) { margin: 0; }
+.bold { font-weight: 500; }
+.accent { font-style: italic; color: var(--sb-accent); }
+.ar .accent { font-style: normal; }
+
+.header { max-width: 1040px; margin: 0 auto; padding: 28px 24px; box-sizing: content-box; display: flex; flex-wrap: wrap; gap: 16px;
+  align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand img { height: 54px; width: auto; display: block; }
+.brandName { font-family: var(--sb-serif); font-size: 1.6rem; letter-spacing: .04em; }
+.ar .brandName { font-size: 1.7rem; letter-spacing: 0; }
+
+.content { max-width: 1040px; margin: 0 auto; padding: 16px 24px 96px; box-sizing: content-box; display: flex; flex-direction: column; gap: 48px; }
+.intro { display: flex; flex-direction: column; gap: 16px; max-width: 720px; }
+.eyebrow { display: flex; align-items: center; gap: 12px; font-size: .78rem; letter-spacing: .24em; text-transform: uppercase; font-weight: 500; color: var(--sb-accent); }
+.ar .eyebrow { letter-spacing: 0; text-transform: none; }
+.eyebrow::before { content: ""; width: 28px; height: 1px; background: currentColor; flex: none; }
+.h1 { font-family: var(--sb-serif); font-weight: 300; font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1.05; }
+.ar .h1 { font-weight: 400; }
+.lead { font-size: 1.12rem; color: var(--sb-ink-soft); }
+.chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--sb-line-2); border-radius: 999px;
+  padding: 8px 20px; font-size: 1.05rem; font-weight: 400; }
+.chipDot { width: 8px; height: 8px; border-radius: 50%; background: var(--sb-accent); flex: none; }
+
+.cards { display: flex; flex-wrap: wrap; gap: 28px; align-items: stretch; }
+.reportCard { flex: 1 1 420px; min-width: 0; background: var(--sb-blush); border-radius: 28px; padding: 36px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 20px; }
+.reportHead { display: flex; gap: 18px; align-items: center; }
+.reportIcon { flex: none; }
+.reportHeadText { display: flex; flex-direction: column; }
+.reportTitle { font-family: var(--sb-serif); font-weight: 400; font-size: 1.6rem; line-height: 1.2; }
+.meta { font-size: .95rem; color: var(--sb-ink-soft); }
+.download { font: inherit; font-weight: 400; background: var(--sb-accent); color: var(--sb-white); border: 0; border-radius: 999px; padding: 16px 30px;
+  min-height: 54px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; text-align: center;
+  transition: background .2s, opacity .2s; }
+.download:hover:not(:disabled) { background: var(--sb-accent-hov); }
+.download:disabled { opacity: .6; cursor: progress; }
+.writing { font-size: .92rem; color: var(--sb-ink-form); margin-top: -8px !important; }
+.problem { display: flex; flex-direction: column; gap: 12px; color: var(--sb-ink-form); }
+.howTo { border-top: 1px solid var(--sb-line-strong); padding-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.howText { color: var(--sb-ink-form); }
+
+.callCard { flex: 1 1 420px; min-width: 0; border: 1px solid var(--sb-line-strong); border-radius: 28px; padding: 36px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 18px; }
+.callHead { display: flex; gap: 14px; align-items: center; }
+.avatar { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; background: var(--sb-blush-2); flex: none; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.callTitle { font-family: var(--sb-serif); font-weight: 400; font-size: 1.9rem; line-height: 1.15; }
+.questions { display: flex; flex-direction: column; gap: 8px; }
+.questionList { margin: 0; padding-inline-start: 1.2rem; list-style: decimal; display: flex; flex-direction: column; gap: 4px; color: var(--sb-ink-form); }
+.book { background: var(--sb-ink); color: var(--sb-white) !important; text-decoration: none; font-weight: 400; padding: 16px 30px; border-radius: 999px;
+  min-height: 54px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; transition: opacity .2s; }
+.book:hover { opacity: .9; }
+.note { font-size: .9rem; color: var(--sb-ink-soft); }
+.download:focus-visible, .book:focus-visible { outline: 2px solid var(--sb-ink); outline-offset: 3px; }
+
+.footer { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding-top: 24px; border-top: 1px solid var(--sb-line); }
+.quote { font-family: var(--sb-serif); font-style: italic; font-size: 1.3rem; line-height: 1.4; }
+.disclaimer { font-size: .85rem; color: var(--sb-ink-soft); }

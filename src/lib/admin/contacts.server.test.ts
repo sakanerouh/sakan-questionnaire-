@@ -36,7 +36,7 @@ describe("protected contact loading", () => {
     expect(contacts).toHaveLength(2);
     expect(contacts.find((contact) => contact.email === "one@example.com")?.auditCount).toBe(500);
     expect(query.range.mock.calls).toEqual([[0, 499], [500, 999]]);
-    expect(query.select).toHaveBeenCalledWith("email, locale, created_at, questionnaire_responses(completed)");
+    expect(query.select).toHaveBeenCalledWith("email, locale, created_at, first_name, marketing_opt_in, questionnaire_responses(completed)");
     expect(query.gte).toHaveBeenCalledWith("created_at", "2026-11-01T00:00:00.000Z");
     expect(query.lte).toHaveBeenCalledWith("created_at", "2026-11-07T23:59:59.999Z");
     expect(query.eq).toHaveBeenCalledWith("locale", "en");
