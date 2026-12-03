@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import localFont from "next/font/local";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -11,25 +10,19 @@ import { useQuestionnaireStore } from "@/lib/questionnaireStore";
 import { applyAuditState, auditRequest, initializeAuditClient } from "@/lib/audit/client";
 import { formatAuditPrice, type AuditAccessState, type AuditPrice } from "@/lib/audit/types";
 import { nextStepsWhatsAppUrl } from "@/content/nextSteps";
+import { accentLastWord, DotList, SakanTop, withBdi } from "@/components/sakan/Brand";
 import styles from "./AuditCheckout.module.css";
 
-const serif = localFont({ src: "../../assets/fonts/lora/Lora-Latin-Variable.woff2", variable: "--font-landing-serif", display: "swap" });
 const resumeRequests = new Map<string, Promise<AuditAccessState>>();
 
 function CheckoutFrame({ children }: { children: React.ReactNode }) {
   const t = useTranslations("auditCheckout");
   const locale = useLocale();
-  return <main className={`${styles.page} ${serif.variable}`}>
-    <header className={styles.header}>
-      <Link href="/" className={styles.brand} aria-label={t("home")}>
-        <svg viewBox="0 0 54 42" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="M2 20C6-2 48-2 52 20M10 20C13 5 40 5 44 20M27 6V40" /></svg>
-        <span>{locale === "ar" ? "سكن الروح" : "SAKAN EROUH"}</span>
-      </Link>
-      <LanguageSwitcher theme="olive" className={styles.languages} />
-    </header>
-    <div className={styles.content}>
+  return <main className="sb-page">
+    <SakanTop linkHome><LanguageSwitcher theme="sakan" className="shrink-0" /></SakanTop>
+    <div className={`sb-wrap ${styles.content}`}>
       <ol className={styles.steps} aria-label={t("steps")}>
-        <li><span className={styles.circle}><Check size={19} aria-hidden="true" /></span><span>{t("introStep")}</span></li>
+        <li className={styles.done}><span className={styles.circle}><Check size={16} aria-hidden="true" /></span><span>{t("introStep")}</span></li>
         <li className={styles.active} aria-current="step"><span className={styles.circle}>{locale === "ar" ? "٢" : "2"}</span><span>{t("checkoutStep")}</span></li>
         <li><span className={styles.circle}>{locale === "ar" ? "٣" : "3"}</span><span>{t("questionnaireStep")}</span></li>
       </ol>
@@ -120,45 +113,47 @@ export function AuditCheckout({ step, price, checkoutId, cancelled = false, demo
     {busy && <p className={styles.note} role="status">{t("checking")}</p>}
   </>;
 
-  if (step === "resume") return <CheckoutFrame><h1 className={`${styles.title} ${styles.paymentTitle}`}>{t("restoring")}</h1>{status}</CheckoutFrame>;
+  if (step === "resume") return <CheckoutFrame><h1 className="sb-h1">{t("restoring")}</h1>{status}</CheckoutFrame>;
 
   if (step === "intro") return <CheckoutFrame>
-    <section className={styles.intro}>
-      <p className={styles.eyebrow}>{t("product")}</p>
-      <h1 className={styles.title}>{t("title")}</h1>
-      <p className={styles.description}>{t("description")}</p>
-      <p className={styles.duration}>{t("duration")}</p>
-      <div className={styles.benefits}><h2>{t("benefitsTitle")}</h2><ul>{(t.raw("benefits") as string[]).map((text) => <li key={text}>{text}</li>)}</ul></div>
+    <section className={styles.stack}>
+      <p className="sb-eyebrow">{withBdi(t("product"))}</p>
+      <h1 className="sb-h1">{accentLastWord(t("title"))}</h1>
+      <p className="sb-lead">{t("description")}</p>
+      <span className="sb-chip self-start">{t("duration")}</span>
+      <div className="sb-card flex flex-col gap-4 p-6"><h2 className={styles.label}>{t("benefitsTitle")}</h2><DotList items={t.raw("benefits") as string[]} /></div>
       <p className={styles.price}>{displayPrice ? `${displayPrice} · ${t("oneTime")}` : t(demoCheckout ? "demo" : "priceUnavailable")}</p>
-      <Link href="/questionnaire/payment" className={styles.primary}>{t("continue")}<ArrowRight size={23} aria-hidden="true" /></Link>
-      <p className={styles.note}>{t("afterPayment")}<br />{t("finishForReport")}</p>
+      <Link href="/questionnaire/payment" className="sb-btn w-full">{t("continue")}</Link>
+      <p className={`sb-lead ${styles.note}`}>{t("afterPayment")}<br />{t("finishForReport")}</p>
       {status}
     </section>
   </CheckoutFrame>;
 
   return <CheckoutFrame>
-    <h1 className={`${styles.title} ${styles.paymentTitle}`}>{t("choose")}</h1>
-    <div className={styles.summary}><span dir="ltr">SakanBody Audit</span><span>{displayPrice ?? t(demoCheckout ? "demo" : "priceUnavailable")}</span></div>
+    <section className={styles.stack}>
+    <h1 className="sb-h1">{accentLastWord(t("choose"))}</h1>
+    <div className={styles.summary}><bdi>SakanBody Audit</bdi><span>{displayPrice ?? t(demoCheckout ? "demo" : "priceUnavailable")}</span></div>
     {status}
-    {!busy && state?.granted ? <div className={styles.status} role="status"><p>{t("confirmed")}</p><Link href="/questionnaire/start" className={styles.primary}>{t("start")}<ArrowRight size={20} aria-hidden="true" /></Link></div> : <>
-      {cancelled && <p className={styles.note}>{t("cancelled")}</p>}
+    {!busy && state?.granted ? <div className={styles.status} role="status"><p>{t("confirmed")}</p><Link href="/questionnaire/start" className="sb-btn">{t("start")}</Link></div> : <>
+      {cancelled && <p className={`sb-lead ${styles.note}`}>{t("cancelled")}</p>}
       {checkoutId && !error && !busy && <p className={styles.status} role="status">{t("pendingCard")}</p>}
-      <form onSubmit={pay}>
-        <label className={styles.email}>{t("emailLabel")}<input name="email" type="email" required autoComplete="email" dir="ltr" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} /><small>{t("emailHelp")}</small></label>
-        <section className={styles.method}><h2>{t("cardTitle")}</h2><p>{t("cardBody")}</p>
-          <button type="submit" name="method" value="card" className={styles.primary} disabled={busy || submitting || !state || (!price && !demoCheckout)}>{submitting ? t("opening") : t(demoCheckout ? "demo" : "cardCta")}</button>
-          {!price && !demoCheckout && <p className={styles.note}>{t("cardUnavailable")}</p>}
+      <form onSubmit={pay} className={styles.stack}>
+        <label className="sb-field">{t("emailLabel")}<input name="email" type="email" required autoComplete="email" dir="ltr" placeholder="you@example.com" className={`sb-input ${styles.email}`} value={email} onChange={(event) => setEmail(event.target.value)} /><small className={styles.help}>{t("emailHelp")}</small></label>
+        <section className={`sb-card sb-card--line ${styles.method}`}><h2>{t("cardTitle")}</h2><p className="sb-lead">{t("cardBody")}</p>
+          <button type="submit" name="method" value="card" className="sb-btn w-full" disabled={busy || submitting || !state || (!price && !demoCheckout)}>{submitting ? t("opening") : t(demoCheckout ? "demo" : "cardCta")}</button>
+          {!price && !demoCheckout && <p className={`sb-lead ${styles.note}`}>{t("cardUnavailable")}</p>}
         </section>
-        <section className={styles.method}><h2>{t("bankTitle")}</h2><strong>{t("moroccoOnly")}</strong><p>{t("bankBody")}<br />{t("bankConfirm")}</p><p>{t("bankAmount")}</p>
-          <p dir="ltr">+212 764 131 039</p>
-          <button type="submit" name="method" value="transfer" className={styles.secondary} disabled={busy || submitting || !state}>{submitting ? t("opening") : t("whatsappCta")}</button>
+        <section className={`sb-card sb-card--line ${styles.method}`}><h2>{t("bankTitle")}</h2><span className="sb-chip self-start">{t("moroccoOnly")}</span><p className="sb-lead">{t("bankBody")}<br />{t("bankConfirm")}</p><p className="sb-lead">{t("bankAmount")}</p>
+          <p><bdi dir="ltr">+212 764 131 039</bdi></p>
+          <button type="submit" name="method" value="transfer" className="sb-btn sb-btn--ghost w-full" disabled={busy || submitting || !state}>{submitting ? t("opening") : t("whatsappCta")}</button>
         </section>
       </form>
       {(state?.transferPending || whatsapp) && <div className={styles.status} role="status"><p>{t("pendingTransfer")}</p>{whatsapp && <a className={styles.textButton} href={whatsapp} target="_blank" rel="noopener noreferrer">{t("whatsappCta")}</a>}
         <button type="button" className={styles.textButton} style={{ marginInlineStart: 20 }} onClick={() => setAttempt((value) => value + 1)}>{t("checkStatus")}</button>
       </div>}
     </>}
-    <p className={styles.note}>{t("reportAfter")}</p>
-    <p className={styles.footer}><Link href="/questionnaire/checkout">{t("back")}</Link></p>
+    <p className={`sb-lead ${styles.note}`}>{t("reportAfter")}</p>
+    <p className={styles.footer}><Link href="/questionnaire/checkout" className="sb-btn sb-btn--text">{t("back")}</Link></p>
+    </section>
   </CheckoutFrame>;
 }

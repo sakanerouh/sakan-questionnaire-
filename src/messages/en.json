@@ -215,7 +215,19 @@
     }
   },
   "questionnaireUi": {
-    "seeResult": "See My Result",
+    "progress": "Question {current} of {total}",
+    "begin": "Begin",
+    "writeReport": "Write my report",
+    "welcomeReportLine": "Your report is written for you at the end",
+    "welcomeQuote": "Once you see the pattern, you can stop fighting yourself.",
+    "focusAreaHints": {
+      "body": "You feel at home everywhere, except in it.",
+      "money": "You give more than you receive, so you're allowed to stay.",
+      "family": "At the table, you're the version they can handle.",
+      "place": "Here or there, you're never quite home.",
+      "relationships": "You keep the peace, and lose your voice.",
+      "dream": "You hold it back, so no one feels left behind."
+    },
     "optional": "This reflection is optional. You may continue when ready.",
     "defaultPlaceholder": "Write what feels true. Fragments are welcome.",
     "featuredReflection": "Featured reflection",
@@ -224,9 +236,6 @@
     "sabotageNow": "How sabotage may dress itself now",
     "sabotagePending": "Your current pattern is still coming into focus.",
     "progressSaved": "Progress saved automatically",
-    "readingPattern": "Reading the pattern",
-    "analyzingTitle": "Your answers are being gathered into a mirror.",
-    "analyzingBody": "Nothing is being diagnosed. We are simply noticing the protection, the cost, and the life beginning to come forward.",
     "validationTitle": "One gentle pause.",
     "validationText": "Choose or write what feels closest before continuing. Optional questions are marked clearly.",
     "analysisErrorTitle": "AI analysis did not complete.",
@@ -240,8 +249,7 @@
     "opening": "Your analysis identified {dominant} as the dominant protective role, with {secondary} shaping the secondary layer.",
     "locked": "Locked",
     "lockedBody": "A personalized mirror from your exact answers will appear here.",
-    "lockedSections": ["Protection Pattern", "Shadow Personality", "Dream Sabotage Pattern", "Nervous System Update", "Personalized Practices", "Identity Inquiry"],
-    "intensityScore": "Intensity score"
+    "lockedSections": ["Protection Pattern", "Shadow Personality", "Dream Sabotage Pattern", "Nervous System Update", "Personalized Practices", "Identity Inquiry"]
   },
   "payment": {
     "emailInvalid": "Enter a valid email so your report can be associated with you.",
@@ -259,10 +267,10 @@
     "demoText": "Stripe keys are not configured locally, so this opens the report in demo mode."
   },
   "reportUi": {
-    "steps": ["Reading your answers", "Mapping protective roles", "Writing deep sections", "Preparing the integration plan"],
-    "writing": "Writing in progress",
-    "writingTitle": "Your full report is being written.",
-    "writingBody": "This can take a little time because the report is generated from your exact answers. Keep this page open and the finished report will appear here.",
+    "writingEyebrow": "Thank you",
+    "writingHeadline": "Your report is being <em>written.</em>",
+    "writingLine": "This takes about a minute. Take one slow breath in, and a longer one out.",
+    "writingQuote": "Nothing is missing. All of it brought you here.",
     "retry": "Retry generation",
     "generationError": "Report generation failed.",
     "openingReport": "Opening your report...",
@@ -275,7 +283,7 @@
     "begin": "Begin the questionnaire",
     "back": "Back to teaser",
     "preparingPdf": "Preparing PDF...",
-    "downloadPdf": "Download PDF",
+    "downloadPdf": "Download my report (PDF)",
     "pdfError": "Could not create PDF.",
     "reportEyebrow": "SakanBody Audit Report",
     "fallbackSubtitle": "{dominant}. Your secondary protective role is {secondary}, creating a nuanced blend of protection and becoming.",
@@ -314,6 +322,12 @@
     "s1Title": "Four protectors. Two are driving.",
     "gift": "Gift",
     "burden": "Burden",
+    "key": {
+      "anticipator": "Always scanning, staying alert (hypervigilance)",
+      "harmonizer": "Keeping the peace, pleasing, being easy to love",
+      "performer": "Achieving and performing to earn your place",
+      "quiter": "Pulling back, going quiet, freezing or hiding"
+    },
     "s2Eyebrow": "02 · The silent promises you keep to belong",
     "s2Title": "Promises you never chose to make",
     "s2Note": "Taken from your own answers, in your words or close to them.",
@@ -335,6 +349,15 @@
     "travelsBody": "When another part of your life asks for attention, come back to these pages. The same promises are at work there, and now you know their names.",
     "quote": "The way you learned to see yourself doesn't have to be the only way you see yourself.",
     "disclaimer": "This report is for self-reflection only. It is not a diagnosis, therapy, medical care or crisis support. If anything here feels overwhelming, please reach out to a qualified professional."
+  },
+  "reportReady": {
+    "eyebrow": "Your SakanBody report",
+    "thanks": "Thank you for giving yourself <em>this hour.</em>",
+    "mainRole": "Your main role",
+    "bookTitle": "Your 45-minute conversation with Imane",
+    "bookBody": "Read your report, try your first step, and bring your own reflections.",
+    "bookCta": "Book my conversation",
+    "brandQuote": "And wherever you find your soul's peace, stay — that is your home."
   },
   "questionnaire": {
     "sections": {

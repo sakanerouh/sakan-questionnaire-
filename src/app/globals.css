@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* SakanBody design theme (fonts, tokens, sb-* classes). Loaded once here, in the
+   components layer, so Tailwind utilities can still adjust spacing on sb-* elements. */
+@import "../styles/sakan-theme.css" layer(components);
 
 :root {
   --background: #fbf7ef;
@@ -19,6 +22,21 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* SakanBody tokens as Tailwind colours and fonts (bg-sb-blush, text-sb-accent, font-sb-serif…) */
+  --color-sb-white: var(--sb-white);
+  --color-sb-blush: var(--sb-blush);
+  --color-sb-blush-2: var(--sb-blush-2);
+  --color-sb-line: var(--sb-line);
+  --color-sb-line-2: var(--sb-line-2);
+  --color-sb-motif: var(--sb-motif);
+  --color-sb-dot: var(--sb-dot);
+  --color-sb-accent: var(--sb-accent);
+  --color-sb-accent-hov: var(--sb-accent-hov);
+  --color-sb-ink: var(--sb-ink);
+  --color-sb-ink-soft: var(--sb-ink-soft);
+  --font-sb-serif: var(--sb-serif);
+  --font-sb-sans: var(--sb-sans);
 }
 
 * {
@@ -63,6 +81,23 @@ html[dir="rtl"] [dir="ltr"] .text-left {
 
 html[dir="rtl"] [dir="ltr"] .text-right {
   text-align: right;
+}
+
+/* SweetAlert2 dialogs opened from the SakanBody flow (see sakanSwal in components/sakan/Brand.tsx) */
+.sb-swal {
+  font-family: var(--sb-sans);
+  font-weight: 300;
+  border-radius: var(--sb-radius-card);
+}
+
+.sb-swal .swal2-title {
+  font-family: var(--sb-serif);
+  font-weight: 400;
+}
+
+.sb-swal .swal2-confirm {
+  border-radius: var(--sb-radius-pill);
+  padding-inline: 28px;
 }
 
 ::selection {

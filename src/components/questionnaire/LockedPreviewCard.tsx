@@ -4,20 +4,15 @@ import { useTranslations } from "next-intl";
 export function LockedPreviewCard({ title }: { title: string }) {
   const t = useTranslations("resultUi");
   return (
-    <div className="relative min-h-32 overflow-hidden rounded-[8px] border border-[#C6C7BD] bg-[#FBF9F8]/72 p-5">
-      <div className="absolute inset-0 bg-[#FBF9F8]/45 backdrop-blur-[2px]" />
-      <div className="relative flex items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#82542A]">
-            {t("locked")}
-          </p>
-          <h3 className="mt-3 text-xl font-semibold text-[#28301C]">{title}</h3>
-          <p className="mt-3 text-sm leading-6 text-[#464840] blur-[2px]">
-            {t("lockedBody")}
-          </p>
-        </div>
-        <LockKeyhole className="h-5 w-5 shrink-0 text-[#82542A]" aria-hidden />
+    <div className="sb-card sb-card--line flex items-start justify-between gap-4 p-5">
+      <div className="flex flex-col gap-2">
+        <p className="text-[.78rem] font-medium tracking-[.2em] text-sb-accent uppercase rtl:tracking-normal rtl:normal-case">
+          {t("locked")}
+        </p>
+        <h3 className="font-sb-serif text-[1.35rem] leading-[1.25] font-normal">{title}</h3>
+        <p className="text-sm text-sb-ink-soft blur-[2px]">{t("lockedBody")}</p>
       </div>
+      <LockKeyhole className="h-5 w-5 shrink-0 text-sb-dot" aria-hidden />
     </div>
   );
 }

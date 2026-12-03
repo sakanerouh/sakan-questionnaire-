@@ -1,12 +1,12 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Swal from "sweetalert2";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { AuditIntroVideo } from "@/components/AuditIntroVideo";
+import { SakanStatus, SakanTop, sakanSwal } from "@/components/sakan/Brand";
+import { ReportWritingScreen } from "@/components/sakan/ReportWritingScreen";
 import { useRouter } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import {
@@ -20,6 +20,7 @@ import { ProgressBar } from "./ProgressBar";
 import { QuestionScreen } from "./QuestionScreen";
 import { SectionIntro } from "./SectionIntro";
 import { FeaturedReflectionScreen } from "./FeaturedReflectionScreen";
+import { WelcomeScreen } from "./WelcomeScreen";
 
 const isTypingTarget = (target: EventTarget | null) => {
   if (!(target instanceof HTMLElement)) return false;
@@ -163,9 +164,7 @@ export function QuestionnaireFlow() {
         title: ui("analysisErrorTitle"),
         text: message,
         icon: "warning",
-        confirmButtonColor: "#3E4631",
-        background: "#FBF9F8",
-        color: "#28301C",
+        ...sakanSwal,
       });
     }
   }, [activeSnapshot.id, answers, email, locale, router, screen.id, sessionId, setResult, ui]);
@@ -176,9 +175,7 @@ export function QuestionnaireFlow() {
         title: ui("validationTitle"),
         text: ui("validationText"),
         icon: "info",
-        confirmButtonColor: "#3E4631",
-        background: "#FBF9F8",
-        color: "#28301C",
+        ...sakanSwal,
       });
       return;
     }
@@ -255,118 +252,101 @@ export function QuestionnaireFlow() {
   }
 
   if (!snapshot) {
-    return (
-      <main className="grid min-h-screen place-items-center bg-[#FBF9F8] px-5 text-[#28301C]">
-        <div className="text-center">
-          {loadError ? (
-            <>
-              <p className="text-lg font-semibold">Questionnaire unavailable</p>
-              <p className="mt-2 text-sm text-[#82542A]">{loadError}</p>
-              <button type="button" onClick={() => window.location.reload()} className="mt-5 rounded-full bg-[#28301C] px-5 py-3 text-sm font-semibold text-white">
-                Try again
-              </button>
-            </>
-          ) : (
-            <>
-              <Loader2 className="mx-auto h-9 w-9 animate-spin text-[#82542A]" aria-hidden />
-              <p className="mt-4 text-sm">Loading your questionnaire…</p>
-            </>
-          )}
-        </div>
-      </main>
+    return loadError ? (
+      <SakanStatus title="Questionnaire unavailable" body={loadError}>
+        <button type="button" onClick={() => window.location.reload()} className="sb-btn">
+          Try again
+        </button>
+      </SakanStatus>
+    ) : (
+      <SakanStatus body="Loading your questionnaire…" busy />
     );
   }
 
   if (analyzing) {
-    return (
-      <main className="min-h-screen bg-[#FBF9F8] px-5 py-10 text-[#28301C] sm:px-8">
-        <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-2xl flex-col items-center justify-center text-center">
-          <Loader2 className="h-10 w-10 animate-spin text-[#82542A]" aria-hidden />
-          <p className="mt-8 text-xs font-semibold uppercase tracking-[0.28em] text-[#82542A]">
-            {ui("readingPattern")}
-          </p>
-          <h1 className="mt-4 text-4xl font-semibold leading-tight sm:text-5xl">
-            {ui("analyzingTitle")}
-          </h1>
-          <p className="mt-5 text-lg leading-8 text-[#464840]">
-            {ui("analyzingBody")}
-          </p>
-        </div>
-      </main>
-    );
+    return <ReportWritingScreen />;
   }
 
+  const copy = translation.screens[screen.id] ?? {};
+  const sectionName = translation.sections[screen.sectionId] ?? screen.sectionId;
+  const isWelcome = currentIndex === 0 && (screen.type === "intro" || screen.type === "insight");
+  const isLast = currentIndex >= screens.length - 1;
+  const progressCurrent = Math.max(questionNumber, 1);
+
   return (
-    <main className="min-h-screen overflow-hidden bg-[#FBF9F8] px-5 py-6 text-[#28301C] sm:px-8">
-      <div className="grain" />
-      <div className="mx-auto flex min-h-[calc(100vh-3rem)] max-w-6xl flex-col">
-        <div className="flex items-start gap-4 pt-3">
-          <div className="min-w-0 flex-1">
-            <ProgressBar
-              current={Math.max(questionNumber, 1)}
-              total={totalQuestionCount}
-              label={translation.sections[screen.sectionId] ?? screen.sectionId}
+    <main className="sb-page">
+      <SakanTop>
+        <LanguageSwitcher className="shrink-0" theme="sakan" />
+      </SakanTop>
+
+      <div className="sb-wrap flex flex-col gap-[22px] pb-16">
+        {!isWelcome && (
+          <ProgressBar
+            current={progressCurrent}
+            total={totalQuestionCount}
+            label={ui("progress", { current: String(progressCurrent), total: String(totalQuestionCount) })}
+          />
+        )}
+
+        <div key={screen.id} className="sb-fade-in flex flex-col gap-[22px]">
+          {isWelcome ? (
+            <WelcomeScreen
+              eyebrow={copy.eyebrow}
+              title={copy.title ?? screen.id}
+              body={copy.body ?? ""}
+              onBegin={() => { void next(); }}
             />
-          </div>
-          <LanguageSwitcher className="shrink-0" theme="olive" />
+          ) : screen.type === "intro" || screen.type === "insight" ? (
+            <SectionIntro
+              eyebrow={copy.eyebrow ?? sectionName}
+              title={copy.title ?? screen.id}
+              body={copy.body ?? ""}
+            />
+          ) : screen.type === "featured" ? (
+            <FeaturedReflectionScreen
+              title={copy.title ?? screen.id}
+              body={copy.body ?? ""}
+              childhoodQuestionId={screen.childhoodQuestionId}
+              sabotageQuestionId={screen.sabotageQuestionId}
+              answers={answers}
+              translation={translation}
+            />
+          ) : screen.type === "question" ? (
+            <QuestionScreen
+              screen={screen}
+              value={answers[screen.id] as string | string[] | undefined}
+              onChange={(value) => setAnswer(screen.id, value)}
+              otherValue={typeof answers[`${screen.id}__other`] === "string" ? answers[`${screen.id}__other`] as string : ""}
+              onOtherChange={(value) => setAnswer(`${screen.id}__other`, value)}
+              copy={copy}
+              section={sectionName}
+            />
+          ) : null}
+          {currentIndex === 0 && !isWelcome && <AuditIntroVideo onContinue={() => { void next(); }} />}
         </div>
 
-        <div className="grid flex-1 place-items-center py-12">
-          <AnimatePresence mode="wait">
-            <motion.div key={screen.id} className="w-full">
-              {screen.type === "intro" || screen.type === "insight" ? (
-                <SectionIntro
-                  eyebrow={translation.screens[screen.id]?.eyebrow}
-                  title={translation.screens[screen.id]?.title ?? screen.id}
-                  body={translation.screens[screen.id]?.body ?? ""}
-                />
-              ) : screen.type === "featured" ? (
-                <FeaturedReflectionScreen
-                  title={translation.screens[screen.id]?.title ?? screen.id}
-                  body={translation.screens[screen.id]?.body ?? ""}
-                  childhoodQuestionId={screen.childhoodQuestionId}
-                  sabotageQuestionId={screen.sabotageQuestionId}
-                  answers={answers}
-                  translation={translation}
-                />
-              ) : screen.type === "question" ? (
-                <QuestionScreen
-                  screen={screen}
-                  value={answers[screen.id] as string | string[] | undefined}
-                  onChange={(value) => setAnswer(screen.id, value)}
-                  otherValue={typeof answers[`${screen.id}__other`] === "string" ? answers[`${screen.id}__other`] as string : ""}
-                  onOtherChange={(value) => setAnswer(`${screen.id}__other`, value)}
-                  copy={translation.screens[screen.id] ?? {}}
-                  section={translation.sections[screen.sectionId] ?? screen.sectionId}
-                />
-              ) : null}
-              {currentIndex === 0 && <div className="mt-6 text-center"><AuditIntroVideo onContinue={() => { void next(); }} /></div>}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 border-t border-[#C6C7BD] py-5 rtl:flex-row-reverse">
-          <button
-            type="button"
-            onClick={back}
-            aria-keyshortcuts="ArrowLeft PageUp"
-            disabled={currentIndex === 0}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#C6C7BD] bg-[#FBF9F8]/70 px-5 text-sm font-semibold text-[#3E4631] transition hover:bg-[#EAE8E7] disabled:cursor-not-allowed disabled:opacity-40 rtl:flex-row-reverse"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
-            {common("back")}
-          </button>
-          <p className="hidden text-sm text-[#3E4631] sm:block">{ui("progressSaved")}</p>
-          <button
-            type="button"
-            onClick={next}
-            aria-keyshortcuts="Enter ArrowRight PageDown"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#3E4631] px-6 text-sm font-semibold text-[#FBF9F8] shadow-[0_18px_45px_rgba(40,48,28,0.18)] transition hover:-translate-y-0.5 hover:bg-[#28301C] rtl:flex-row-reverse"
-          >
-            {currentIndex >= screens.length - 1 ? ui("seeResult") : common("continue")}
-            <ArrowRight className="h-4 w-4" aria-hidden />
-          </button>
-        </div>
+        {!isWelcome && (
+          <nav className="mt-2 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={back}
+              aria-keyshortcuts="ArrowLeft PageUp"
+              disabled={currentIndex === 0}
+              className="sb-btn sb-btn--text"
+            >
+              {common("back")}
+            </button>
+            <button
+              type="button"
+              onClick={() => { void next(); }}
+              aria-keyshortcuts="Enter ArrowRight PageDown"
+              aria-disabled={valueIsEmpty() || undefined}
+              className="sb-btn"
+            >
+              {isLast ? ui("writeReport") : common("continue")}
+            </button>
+          </nav>
+        )}
       </div>
     </main>
   );
