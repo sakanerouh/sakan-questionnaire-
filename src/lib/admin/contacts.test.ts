@@ -12,8 +12,26 @@ describe("audit contact lists", () => {
   it("groups repeat emails case-insensitively, excludes missing/invalid emails and uses the latest language", () => {
     const contacts = buildAuditContacts(sessions, contactFiltersSchema.parse({}));
     expect(contacts).toHaveLength(2);
-    expect(contacts[0]).toEqual({ email: "sara@example.com", locale: "ar", auditCount: 2, completed: true,
-      firstAuditAt: "2026-11-01T10:00:00Z", latestAuditAt: "2026-11-06T10:00:00Z" });
+    expect(contacts[0]).toEqual({ email: "sara@example.com", firstName: null, marketing: "not_recorded", locale: "ar", auditCount: 2,
+      completed: true, firstAuditAt: "2026-11-01T10:00:00Z", latestAuditAt: "2026-11-06T10:00:00Z" });
+  });
+
+  it("uses the latest recorded first name and updates choice, and leaves older audits as not recorded", () => {
+    const base = { locale: "en", questionnaire_responses: [] };
+    const contacts = buildAuditContacts([
+      { ...base, email: "amal@example.com", created_at: "2026-12-01T10:00:00Z", first_name: "Amal", marketing_opt_in: true },
+      { ...base, email: "amal@example.com", created_at: "2026-12-03T10:00:00Z", first_name: " Amal K ", marketing_opt_in: false },
+      { ...base, email: "amal@example.com", created_at: "2026-12-05T10:00:00Z", first_name: null, marketing_opt_in: null },
+      { ...base, email: "old@example.com", created_at: "2026-10-01T10:00:00Z" },
+    ], contactFiltersSchema.parse({}));
+    expect(contacts.find((row) => row.email === "amal@example.com")).toMatchObject({ firstName: "Amal K", marketing: "no", auditCount: 3 });
+    expect(contacts.find((row) => row.email === "old@example.com")).toMatchObject({ firstName: null, marketing: "not_recorded" });
+    expect(buildAuditContacts([{ ...base, email: "amal@example.com", created_at: "2026-12-01T10:00:00Z", first_name: "Amal" }],
+      contactFiltersSchema.parse({ q: "amal" }))).toHaveLength(1);
+    const csv = contactsToCsv(contacts);
+    expect(csv.split("\r\n")[0]).toBe('"email","first_name","language","first_audit_at","latest_audit_at","audit_count","completed","marketing_consent"');
+    expect(csv).toContain('"amal@example.com","Amal K","en"');
+    expect(csv).toMatch(/"no"$/m);
   });
 
   it("filters status after grouping, so someone with a completed audit is excluded from in-progress-only", () => {

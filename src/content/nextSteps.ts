@@ -112,3 +112,13 @@ export function getNextStepsCopy(locale: AppLocale) {
 export function nextStepsWhatsAppUrl(message: string) {
   return `https://wa.me/212764131039?text=${encodeURIComponent(message)}`;
 }
+
+/**
+ * Opening of the bank-transfer WhatsApp message. The Begin page's request adds the
+ * client's email and payment reference; the sales page link sends it as it is.
+ */
+export function bankTransferMessage(locale: string) {
+  return locale === "ar"
+    ? "مرحبًا، أودّ الدفع بالتحويل البنكي مقابل SakanBody Audit. أرجو إرسال بيانات التحويل والمبلغ بالدرهم."
+    : "Hello, I would like to pay for my SakanBody Audit by bank transfer. Please send the transfer details and amount in MAD.";
+}

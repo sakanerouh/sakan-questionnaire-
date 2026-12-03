@@ -11,23 +11,13 @@ import type { AppLocale } from "@/i18n/routing";
 import {
   isGeneratedReport,
   type GeneratedReport,
-  type ReportContent,
 } from "@/lib/generatedReport";
 import { isReportV2, type GeneratedReportV2 } from "@/lib/generatedReportV2";
 import { normalizeProtectiveRoleCopy } from "@/lib/protectiveRoleCopy";
-import type { SakanResult } from "@/lib/schemas";
+import { downloadReportPdf, type LoadedReport } from "@/lib/reportClient";
 import { PracticeCard } from "./PracticeCard";
 import { ReportSection } from "./ReportSection";
 import { ReportV2View } from "./ReportV2View";
-
-type LoadedReport = {
-  content: ReportContent | null;
-  contentSource: string;
-  generationError?: string | null;
-  generationStatus: string;
-  paymentStatus: string;
-  result: SakanResult;
-};
 
 type ReportApiResponse = {
   report?: LoadedReport;
@@ -306,34 +296,9 @@ export function ReportPageClient({ id, bookingUrl }: { id: string; bookingUrl?: 
     setPdfError(null);
 
     try {
-      // v2 PDFs are rendered on the server from the stored report.
-      const response = v2Content
-        ? await fetch(`/api/report/${encodeURIComponent(id)}/pdf?locale=${locale}`, { cache: "no-store" })
-        : await fetch(`/api/report/${encodeURIComponent(id)}/pdf`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              content: report.content,
-              result: report.result,
-              locale,
-            }),
-          });
-
-      if (!response.ok) {
-        throw new Error(t("pdfError"));
-      }
-
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `sakanbody-report-${id}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-    } catch (error) {
-      setPdfError(error instanceof Error ? error.message : t("pdfError"));
+      await downloadReportPdf({ id, locale, report });
+    } catch {
+      setPdfError(t("pdfError"));
     } finally {
       setDownloadingPdf(false);
     }

@@ -10,6 +10,7 @@ import { preservePathAndSearch } from "@/i18n/path";
 const choices = routing.locales;
 
 type Theme = "rose" | "olive" | "sakan";
+type Variant = "group" | "toggle";
 
 // Classes per theme: group border/background, separator, focus ring, selected, idle.
 const themes: Record<Theme, { group: string; separator: string; ring: string; on: string; off: string }> = {
@@ -43,12 +44,21 @@ const languageLabels: Record<AppLocale, string> = {
   ar: "AR",
 };
 
+/** Each language's own name, for the single "toggle" button. */
+const nativeNames: Record<AppLocale, string> = {
+  en: "English",
+  fr: "Français",
+  ar: "عربي",
+};
+
 function LanguageSwitcherInner({
   className = "",
   theme = "rose",
+  variant = "group",
 }: {
   className?: string;
   theme?: Theme;
+  variant?: Variant;
 }) {
   const locale = useLocale() as AppLocale;
   const pathname = usePathname();
@@ -61,6 +71,16 @@ function LanguageSwitcherInner({
     if (nextLocale === locale) return;
     router.replace(preservePathAndSearch(pathname, searchParams.toString()), { locale: nextLocale });
   };
+
+  // One button naming the other language (the sales, Begin and Ready pages): it fits a phone's header row.
+  if (variant === "toggle") {
+    const next = choices.find((choice) => choice !== locale) ?? routing.defaultLocale;
+    return (
+      <button type="button" lang={next} onClick={() => selectLocale(next)} className={className}>
+        {nativeNames[next]}
+      </button>
+    );
+  }
 
   return (
     <div
@@ -98,13 +118,21 @@ function LanguageSwitcherInner({
 export function LanguageSwitcher({
   className = "",
   theme = "rose",
+  variant = "group",
 }: {
   className?: string;
   theme?: Theme;
+  /** "group": every language side by side. "toggle": one pill with the other language's name; style it with className. */
+  variant?: Variant;
 }) {
+  const locale = useLocale() as AppLocale;
+  const next = choices.find((choice) => choice !== locale) ?? routing.defaultLocale;
+  const fallback = variant === "toggle"
+    ? <span lang={next} className={className} aria-hidden>{nativeNames[next]}</span>
+    : <div className={`h-11 w-[154px] ${className}`} aria-hidden />;
   return (
-    <Suspense fallback={<div className={`h-11 w-[154px] ${className}`} aria-hidden />}>
-      <LanguageSwitcherInner className={className} theme={theme} />
+    <Suspense fallback={fallback}>
+      <LanguageSwitcherInner className={className} theme={theme} variant={variant} />
     </Suspense>
   );
 }

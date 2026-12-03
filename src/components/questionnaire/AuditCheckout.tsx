@@ -2,51 +2,72 @@
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { richTags } from "@/components/sakan/rich";
 import { useQuestionnaireStore } from "@/lib/questionnaireStore";
 import { applyAuditState, auditRequest, initializeAuditClient } from "@/lib/audit/client";
-import { formatAuditPrice, type AuditAccessState, type AuditPrice } from "@/lib/audit/types";
+import type { AuditAccessState, AuditPrice } from "@/lib/audit/types";
+import { auditValues } from "@/content/auditSettings";
 import { nextStepsWhatsAppUrl } from "@/content/nextSteps";
-import { accentLastWord, DotList, SakanTop, withBdi } from "@/components/sakan/Brand";
 import styles from "./AuditCheckout.module.css";
+
+// "Before we begin" (design/sakanbody-audit-ui-handoff/reference/html/audit-step2-begin-*.html):
+// first name, email, updates and consent, then Stripe or a bank transfer on WhatsApp.
+// /questionnaire/checkout shows it first; Stripe returns to /questionnaire/payment, which shows it
+// again with the payment status. /questionnaire/resume restores an audit from an access link.
 
 const resumeRequests = new Map<string, Promise<AuditAccessState>>();
 
-function CheckoutFrame({ children }: { children: React.ReactNode }) {
-  const t = useTranslations("auditCheckout");
+function BeginFrame({ activeStep = 0, children }: { activeStep?: number; children: React.ReactNode }) {
+  const b = useTranslations("beginPage");
   const locale = useLocale();
-  return <main className="sb-page">
-    <SakanTop linkHome><LanguageSwitcher theme="sakan" className="shrink-0" /></SakanTop>
-    <div className={`sb-wrap ${styles.content}`}>
-      <ol className={styles.steps} aria-label={t("steps")}>
-        <li className={styles.done}><span className={styles.circle}><Check size={16} aria-hidden="true" /></span><span>{t("introStep")}</span></li>
-        <li className={styles.active} aria-current="step"><span className={styles.circle}>{locale === "ar" ? "٢" : "2"}</span><span>{t("checkoutStep")}</span></li>
-        <li><span className={styles.circle}>{locale === "ar" ? "٣" : "3"}</span><span>{t("questionnaireStep")}</span></li>
-      </ol>
-      {children}
-    </div>
-  </main>;
+  return (
+    <main className={`sb-page ${styles.page} ${locale === "ar" ? styles.ar : ""}`}>
+      <header className={styles.header}>
+        <span className={styles.brand}>{locale === "ar" ? "سكن الروح" : "Sakan eRouh"}</span>
+        <div className={styles.headerEnd}>
+          <LanguageSwitcher variant="toggle" className="sb-lang" />
+          <Link href="/" className={styles.back}>{b("back")}</Link>
+        </div>
+      </header>
+      <div className={styles.content}>
+        <ol aria-label={b("stepsLabel")} className={styles.steps}>
+          {(b.raw("steps") as string[]).map((label, index) => (
+            <li key={label} aria-current={index === activeStep ? "step" : undefined}>
+              <span className={styles.circle} aria-hidden="true">{index + 1}</span>{label}
+            </li>
+          ))}
+        </ol>
+        {children}
+      </div>
+    </main>
+  );
 }
 
 export function AuditCheckout({ step, price, checkoutId, cancelled = false, demo = false }: {
   step: "intro" | "payment" | "resume"; price: AuditPrice; checkoutId?: string; cancelled?: boolean; demo?: boolean;
 }) {
   const t = useTranslations("auditCheckout");
+  const b = useTranslations("beginPage");
   const locale = useLocale() as AppLocale;
   const router = useRouter();
   const email = useQuestionnaireStore((s) => s.email);
   const setEmail = useQuestionnaireStore((s) => s.setEmail);
+  const firstName = useQuestionnaireStore((s) => s.firstName);
+  const setFirstName = useQuestionnaireStore((s) => s.setFirstName);
+  const [updates, setUpdates] = useState(false);
+  const [consent, setConsent] = useState(false);
   const [state, setState] = useState<AuditAccessState | null>(null);
   const [busy, setBusy] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [whatsapp, setWhatsapp] = useState("");
-  const displayPrice = formatAuditPrice(price, locale);
+  const { text: values } = auditValues(locale);
   const demoCheckout = demo && !price;
+  const tags = richTags({ accent: styles.accent });
 
   useEffect(() => {
     let stopped = false;
@@ -84,14 +105,14 @@ export function AuditCheckout({ step, price, checkoutId, cancelled = false, demo
 
   async function pay(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!state) return;
+    if (!state || submitting) return;
     const method = ((event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value ?? "card";
     const popup = method === "transfer" ? window.open("about:blank", "_blank") : null;
     if (popup) popup.opener = null;
     setSubmitting(true); setError("");
     try {
       const data = await auditRequest<{ url?: string; granted?: boolean }>(method === "transfer" ? "/api/checkout/transfer" : "/api/checkout", {
-        sessionId: state.sessionId, email, locale,
+        sessionId: state.sessionId, email, locale, firstName: firstName.trim(), marketingOptIn: updates, consent,
       });
       if (data.granted) { popup?.close(); setAttempt((value) => value + 1); return; }
       if (!data.url) throw new Error("Missing checkout URL");
@@ -105,55 +126,91 @@ export function AuditCheckout({ step, price, checkoutId, cancelled = false, demo
     finally { setSubmitting(false); }
   }
 
+  const retry = () => { if (step === "resume") resumeRequests.clear(); setBusy(true); setAttempt((value) => value + 1); };
   const status = <>
-    {error && <div className={`${styles.status} ${styles.error}`} role="alert"><p>{error}</p>
-      <button type="button" className={styles.textButton} onClick={() => { if (step === "resume") resumeRequests.clear(); setBusy(true); setAttempt((value) => value + 1); }}>{t("retry")}</button>
-      <a className={styles.textButton} style={{ marginInlineStart: 20 }} href={nextStepsWhatsAppUrl(locale === "ar" ? "مرحبًا، أحتاج إلى المساعدة للوصول إلى تدقيقي." : "Hello, I need help accessing my audit.")} target="_blank" rel="noopener noreferrer">{t("contact")}</a>
+    {error && <div className={`${styles.status} ${styles.error}`} role="alert">
+      <p>{error}</p>
+      <div className={styles.statusActions}>
+        <button type="button" className={styles.textButton} onClick={retry}>{t("retry")}</button>
+        <a className={styles.textButton} href={nextStepsWhatsAppUrl(locale === "ar" ? "مرحبًا، أحتاج إلى المساعدة للوصول إلى تدقيقي." : "Hello, I need help accessing my audit.")} target="_blank" rel="noopener noreferrer">{t("contact")}</a>
+      </div>
     </div>}
-    {busy && <p className={styles.note} role="status">{t("checking")}</p>}
+    {busy && <p className={step === "resume" ? styles.lead : "sr-only"} role="status">{t("checking")}</p>}
   </>;
 
-  if (step === "resume") return <CheckoutFrame><h1 className="sb-h1">{t("restoring")}</h1>{status}</CheckoutFrame>;
+  if (step === "resume") return <BeginFrame>
+    <section className={styles.formCard}><h1 className={styles.h1}>{t("restoring")}</h1>{status}</section>
+  </BeginFrame>;
 
-  if (step === "intro") return <CheckoutFrame>
-    <section className={styles.stack}>
-      <p className="sb-eyebrow">{withBdi(t("product"))}</p>
-      <h1 className="sb-h1">{accentLastWord(t("title"))}</h1>
-      <p className="sb-lead">{t("description")}</p>
-      <span className="sb-chip self-start">{t("duration")}</span>
-      <div className="sb-card flex flex-col gap-4 p-6"><h2 className={styles.label}>{t("benefitsTitle")}</h2><DotList items={t.raw("benefits") as string[]} /></div>
-      <p className={styles.price}>{displayPrice ? `${displayPrice} · ${t("oneTime")}` : t(demoCheckout ? "demo" : "priceUnavailable")}</p>
-      <Link href="/questionnaire/payment" className="sb-btn w-full">{t("continue")}</Link>
-      <p className={`sb-lead ${styles.note}`}>{t("afterPayment")}<br />{t("finishForReport")}</p>
-      {status}
-    </section>
-  </CheckoutFrame>;
+  const transferPending = Boolean(state?.transferPending || whatsapp);
+  const confirmed = !busy && state?.granted;
 
-  return <CheckoutFrame>
-    <section className={styles.stack}>
-    <h1 className="sb-h1">{accentLastWord(t("choose"))}</h1>
-    <div className={styles.summary}><bdi>SakanBody Audit</bdi><span>{displayPrice ?? t(demoCheckout ? "demo" : "priceUnavailable")}</span></div>
-    {status}
-    {!busy && state?.granted ? <div className={styles.status} role="status"><p>{t("confirmed")}</p><Link href="/questionnaire/start" className="sb-btn">{t("start")}</Link></div> : <>
-      {cancelled && <p className={`sb-lead ${styles.note}`}>{t("cancelled")}</p>}
-      {checkoutId && !error && !busy && <p className={styles.status} role="status">{t("pendingCard")}</p>}
-      <form onSubmit={pay} className={styles.stack}>
-        <label className="sb-field">{t("emailLabel")}<input name="email" type="email" required autoComplete="email" dir="ltr" placeholder="you@example.com" className={`sb-input ${styles.email}`} value={email} onChange={(event) => setEmail(event.target.value)} /><small className={styles.help}>{t("emailHelp")}</small></label>
-        <section className={`sb-card sb-card--line ${styles.method}`}><h2>{t("cardTitle")}</h2><p className="sb-lead">{t("cardBody")}</p>
-          <button type="submit" name="method" value="card" className="sb-btn w-full" disabled={busy || submitting || !state || (!price && !demoCheckout)}>{submitting ? t("opening") : t(demoCheckout ? "demo" : "cardCta")}</button>
-          {!price && !demoCheckout && <p className={`sb-lead ${styles.note}`}>{t("cardUnavailable")}</p>}
-        </section>
-        <section className={`sb-card sb-card--line ${styles.method}`}><h2>{t("bankTitle")}</h2><span className="sb-chip self-start">{t("moroccoOnly")}</span><p className="sb-lead">{t("bankBody")}<br />{t("bankConfirm")}</p><p className="sb-lead">{t("bankAmount")}</p>
-          <p><bdi dir="ltr">+212 764 131 039</bdi></p>
-          <button type="submit" name="method" value="transfer" className="sb-btn sb-btn--ghost w-full" disabled={busy || submitting || !state}>{submitting ? t("opening") : t("whatsappCta")}</button>
-        </section>
-      </form>
-      {(state?.transferPending || whatsapp) && <div className={styles.status} role="status"><p>{t("pendingTransfer")}</p>{whatsapp && <a className={styles.textButton} href={whatsapp} target="_blank" rel="noopener noreferrer">{t("whatsappCta")}</a>}
-        <button type="button" className={styles.textButton} style={{ marginInlineStart: 20 }} onClick={() => setAttempt((value) => value + 1)}>{t("checkStatus")}</button>
-      </div>}
-    </>}
-    <p className={`sb-lead ${styles.note}`}>{t("reportAfter")}</p>
-    <p className={styles.footer}><Link href="/questionnaire/checkout" className="sb-btn sb-btn--text">{t("back")}</Link></p>
-    </section>
-  </CheckoutFrame>;
+  return <BeginFrame activeStep={checkoutId || transferPending ? 1 : 0}>
+    <div className={styles.columns}>
+      <section className={styles.formCard} aria-labelledby="begin-title">
+        <h1 id="begin-title" className={styles.h1}>{b.rich("title", tags)}</h1>
+        <p className={styles.lead}>{b("lead")}</p>
+        {confirmed ? <div className={styles.status} role="status">
+          <p>{t("confirmed")}</p>
+          <Link href="/questionnaire/start" className={styles.pay}>{t("start")}</Link>
+        </div> : <>
+          {cancelled && <p className={styles.notice}>{t("cancelled")}</p>}
+          {checkoutId && !error && !busy && <p className={styles.notice} role="status">{t("pendingCard")}</p>}
+          <form id="begin-form" onSubmit={pay} className={styles.form}>
+            <label className={styles.field}>{b("name")}
+              <input name="firstName" type="text" required maxLength={100} autoComplete="given-name" placeholder={b("namePlaceholder")}
+                className={styles.input} value={firstName} onChange={(event) => setFirstName(event.target.value)} />
+            </label>
+            <label className={styles.field}>{b("email")}
+              <input name="email" type="email" required autoComplete="email" dir="ltr" placeholder={b("emailPlaceholder")}
+                className={`${styles.input} ${styles.email}`} value={email} onChange={(event) => setEmail(event.target.value)} />
+            </label>
+            <label className={styles.check}>
+              <input type="checkbox" checked={updates} onChange={(event) => setUpdates(event.target.checked)} />
+              <span>{b.rich("updates", tags)}</span>
+            </label>
+            <div className={styles.note}>
+              <h2 className={styles.noteTitle}>{b("noteTitle")}</h2>
+              {[0, 1].map((index) => <p key={index} className={styles.noteText}>{b.rich(`notes.${index}`, tags)}</p>)}
+              <label className={styles.consent}>
+                <input type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+                <span>{b("consent")}</span>
+              </label>
+            </div>
+            {status}
+            <button type="submit" name="method" value="card" className={styles.pay}
+              disabled={!consent || busy || submitting || !state || (!price && !demoCheckout)}>
+              {submitting ? t("opening") : b("pay", values)}
+            </button>
+            {!busy && !price && !demoCheckout && <p className={styles.notice}>{t("cardUnavailable")}</p>}
+            {demoCheckout && <p className={styles.notice}>{t("demo")}</p>}
+          </form>
+          <p className={styles.bank}>
+            {b.rich("bank", {
+              link: (chunks) => <button type="submit" form="begin-form" name="method" value="transfer" className={styles.linkButton}>{chunks}</button>,
+            })}
+          </p>
+          {transferPending && <div className={styles.status} role="status">
+            <p>{t("pendingTransfer")}</p>
+            <div className={styles.statusActions}>
+              {whatsapp && <a className={styles.textButton} href={whatsapp} target="_blank" rel="noopener noreferrer">{t("whatsappCta")}</a>}
+              <button type="button" className={styles.textButton} onClick={() => setAttempt((value) => value + 1)}>{t("checkStatus")}</button>
+            </div>
+          </div>}
+        </>}
+      </section>
+
+      <aside className={styles.order} aria-labelledby="begin-order">
+        <p id="begin-order" className={styles.orderEyebrow}>{b("orderEyebrow")}</p>
+        <div className={styles.orderRow}>
+          <span className={styles.orderName}><bdi>{b("product")}</bdi></span>
+          <span dir={locale === "ar" ? "ltr" : undefined} className={styles.orderPrice}>{values.bigPrice}</span>
+        </div>
+        <ul className={styles.orderList}>
+          {(b.raw("orderItems") as string[]).map((item) => <li key={item}>{item}</li>)}
+        </ul>
+        <p className={styles.orderQuote}>{b("orderQuote")}</p>
+      </aside>
+    </div>
+  </BeginFrame>;
 }

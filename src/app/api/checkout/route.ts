@@ -3,16 +3,17 @@ import { localeSchema } from "@/lib/schemas";
 import { auditDatabase, demoEnabled, getAuditGrant, requireAuditAccess } from "@/lib/audit/access";
 import { AuditError, auditErrorResponse, privateJson, requireAuditOrigin } from "@/lib/audit/http";
 import { checkoutStripe, fulfillStripeCheckout, preparePayment } from "@/lib/audit/payments";
+import { beginDetailsInput, saveBeginDetails } from "@/lib/audit/details";
 
 const input = z.object({ sessionId: z.string().min(1).max(200), reportId: z.string().min(1).optional(),
-  email: z.string().trim().email(), locale: localeSchema.default("en") });
+  email: z.string().trim().email(), locale: localeSchema.default("en"), ...beginDetailsInput });
 
 export async function POST(request: Request) {
   try {
     requireAuditOrigin(request);
     const parsed = input.safeParse(await request.json().catch(() => null));
     if (!parsed.success) throw new AuditError(400, "Enter a valid email address.");
-    const { sessionId, reportId, email, locale } = parsed.data;
+    const { sessionId, reportId, email, locale, ...details } = parsed.data;
     let stripe;
     try { stripe = checkoutStripe(); } catch (error) { if (!demoEnabled()) throw error; }
     const db = auditDatabase();
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
     if ((session.payment_flow === "pre_audit" && reportId) || (session.payment_flow === "post_audit" && !reportId)) {
       throw new AuditError(400, "Invalid checkout for this audit.");
     }
+    if (session.payment_flow === "pre_audit") await saveBeginDetails(sessionId, details);
     const origin = new URL(request.url).origin;
     const destination = session.payment_flow === "pre_audit" ? `/${locale}/questionnaire/start` : `/${locale}/report/${encodeURIComponent(reportId!)}`;
     if (session.payment_flow === "pre_audit" && await getAuditGrant(sessionId)) return privateJson({ url: `${origin}${destination}`, demo: false });

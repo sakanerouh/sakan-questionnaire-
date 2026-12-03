@@ -42,28 +42,6 @@
     }
   },
   "landing": {
-    "reference": {
-      "homeLabel": "Sakan eRouh home",
-      "eyebrow": "SakanBody Audit",
-      "titleStart": "How did you learn",
-      "titleEnd": "to see yourself?",
-      "heroBody": "Discover the protective patterns that have shaped your self-image—and how they influence your choices.",
-      "primaryCta": "Start my Audit",
-      "auditDetails": "Around 45 minutes · Personalised report",
-      "patternsTitle": "Your patterns are part of your story.",
-      "patterns": [
-        { "title": "Recognise your patterns", "body": "Notice how you learned to protect yourself." },
-        { "title": "Understand your self-image", "body": "Explore how these patterns shaped the way you see yourself." },
-        { "title": "Explore new possibilities", "body": "Begin considering different choices." }
-      ],
-      "understandingTitle": "Your first step is understanding.",
-      "understandingBody": "Answer with curiosity.\nReceive your report.\nDiscover what you want\nto explore next.",
-      "steps": ["Take the Audit", "Read your report", "Find your next step"],
-      "closingLabel": "A new way to see yourself",
-      "quote": "How you learned to see yourself doesn’t have to be the only way you see yourself.",
-      "pillars": ["Self-awareness", "New perspective", "Self-compassion", "Possibility"],
-      "finalCta": "Begin my SakanBody Audit"
-    },
     "navBegin": "Begin",
     "primaryCta": "Get Your Audit Now — €11",
     "foundingPrice": "Founding price: €11 for the first 100 people.",
@@ -352,7 +330,6 @@
   },
   "reportReady": {
     "eyebrow": "Your SakanBody report",
-    "thanks": "Thank you for giving yourself <em>this hour.</em>",
     "mainRole": "Your main role",
     "bookTitle": "Your 45-minute conversation with Imane",
     "bookBody": "Read your report, try your first step, and bring your own reflections.",
@@ -963,38 +940,9 @@
   },
   "auditCheckout": {
     "home": "Sakan eRouh home",
-    "steps": "Audit steps",
-    "introStep": "Intro",
-    "checkoutStep": "Checkout",
-    "questionnaireStep": "Questionnaire",
-    "product": "SakanBody Audit",
-    "title": "Ready to start your Audit?",
     "description": "Discover the ways you’ve learned to protect yourself and how they shape the way you see yourself today.",
     "duration": "About 44 minutes · Self-paced",
-    "benefitsTitle": "WHAT YOUR REPORT CAN HELP YOU CHANGE",
-    "benefits": [
-      "Notice when you say yes before checking what you actually want.",
-      "Catch the moment preparation turns into overthinking.",
-      "Practice speaking up when you’d usually go quiet."
-    ],
-    "oneTime": "One-time payment",
-    "continue": "Continue to checkout",
-    "afterPayment": "After payment, you’ll start the questions.",
-    "finishForReport": "Finish the Audit to receive your report.",
-    "choose": "Choose how to pay",
-    "emailLabel": "Email address (required)",
-    "emailHelp": "We’ll use it to link your payment to your Audit.",
-    "cardTitle": "Pay by card",
-    "cardBody": "Start the Audit once your payment is confirmed.",
-    "cardCta": "Continue to card payment",
-    "bankTitle": "Pay by bank transfer",
-    "moroccoOnly": "For Moroccan clients only",
-    "bankBody": "Message us on WhatsApp for transfer details.",
-    "bankConfirm": "You can start once we confirm your transfer.",
-    "bankAmount": "We’ll confirm the bank-transfer amount in MAD on WhatsApp.",
     "whatsappCta": "Message us on WhatsApp",
-    "reportAfter": "Your personalized report is ready after you finish.",
-    "back": "Back to the Audit introduction",
     "checking": "Checking your audit access…",
     "retry": "Try again",
     "contact": "Contact us on WhatsApp",
@@ -1003,7 +951,6 @@
     "confirmed": "Your payment is confirmed. You can start your audit.",
     "start": "Start your audit",
     "opening": "Opening…",
-    "priceUnavailable": "Card price temporarily unavailable",
     "cardUnavailable": "Card checkout is temporarily unavailable. Please try again or contact us on WhatsApp.",
     "cancelled": "Checkout was cancelled. You can choose a payment method when you’re ready.",
     "pendingCard": "Your payment is still being confirmed. We’ll check again automatically.",
@@ -1011,9 +958,241 @@
     "checkStatus": "Check payment status",
     "restoring": "Opening your audit",
     "linkError": "This access link may have expired or already been used. Try again, or request a new link on WhatsApp.",
-    "openReport": "Open my full report",
-    "reportReady": "Your audit is complete. Your full report is included in your payment.",
-    "included": "Included in your report",
     "demo": "Development demo access"
+  },
+  "salesPage": {
+    "topBar": {
+      "price": "Founding price <b>{price}</b> until {foundingEnds} — {regular} from {regularFrom}",
+      "spots": "{open} of 10 conversations open in {month}"
+    },
+    "full": "{month} is full. Take your audit now, and your conversation will be next month.",
+    "headerCta": "Begin · {price}",
+    "hero": {
+      "eyebrow": "The SakanBody Audit",
+      "kicker": "We celebrate together. We grieve together. Yet we feel like strangers in our own company.",
+      "title": "You learned how to belong everywhere. <accent>Except to yourself.</accent>",
+      "body": "At the family table, at work, in love, you know exactly how to fit. What to say, what to hide, how much to want. It kept you safe. But somewhere along the way, you left yourself outside the room.",
+      "promise": "The SakanBody Audit shows you the unspoken rules you keep in order to belong, and what they cost you.",
+      "founding": "<s>{regular}</s> <b>{price}</b> until {foundingEnds}",
+      "call": "includes a <free>FREE</free> 45-min call with Imane (my private sessions are {session})",
+      "spots": "{open} of 10 conversations still open in {month}",
+      "imageAlt": "Imane in white, seated, smiling softly at you"
+    },
+    "cta": "Begin my audit — {price}",
+    "video": {
+      "eyebrow": "Before you begin",
+      "title": "Two minutes with me",
+      "intro": "With a short look inside the audit, so you know exactly what's waiting for you.",
+      "thumbAlt": "Imane sitting cross-legged, eyes closed, hand on her heart",
+      "overlay": "You don't have problems. <accent>You have patterns.</accent>",
+      "by": "Imane · SakanBody Audit",
+      "play": "Play video",
+      "duration": "1:30",
+      "caption": "Once you see the pattern, you can stop fighting yourself",
+      "channel": "Sakan eRouh · YouTube"
+    },
+    "missing": {
+      "title": "What if <accent>nothing is missing?</accent>",
+      "paragraphs": [
+        "You've journaled, meditated, breathed. You've tried hypnosis, visualised, manifested. You've had your chart read, sat with healers, cleared your energy and your lineage.",
+        "All of it was real. All of it brought you here.",
+        "And still, some moments catch you. Someone asks something of you, or looks at you a certain way. A message goes unanswered, and the silence makes you panic. You whisper when you meant to speak. You shrink. You say yes when your body says no.",
+        "That isn't proof you haven't done enough. It's a pattern doing its job: keeping your place, the way it learned to long ago. Somewhere, being fully yourself threatened your belonging, and your body remembers. That's why pushing against it so often makes it louder."
+      ],
+      "closing": "The audit doesn't add anything to your to-do list. It helps you see what's already happening — in the moment, in your body. Take what serves you. Leave the rest."
+    },
+    "report": {
+      "eyebrow": "What your report shows you",
+      "title": "Three things you can't unsee",
+      "cards": [
+        {
+          "title": "The rules you keep to belong",
+          "body": "The silent promises your body still keeps."
+        },
+        {
+          "title": "The role you play to keep your place",
+          "body": "The one who anticipates, the one who keeps the peace, the one who proves herself. The role you step into at the door."
+        },
+        {
+          "title": "The cost",
+          "body": "What you keep negotiating away when it's time to choose yourself."
+        }
+      ],
+      "rolesEyebrow": "The four roles",
+      "roles": [
+        {
+          "name": "The Watcher",
+          "body": "Keeps you safe by seeing everything coming."
+        },
+        {
+          "name": "The Harmonizer",
+          "body": "Keeps you loved by keeping the peace."
+        },
+        {
+          "name": "The Striver",
+          "body": "Keeps your place by proving yourself."
+        },
+        {
+          "name": "The Shield",
+          "body": "Keeps you safe by pulling back and staying hidden."
+        }
+      ],
+      "closing": "Your report shows which ones lead for you, and what they cost you in the area you choose."
+    },
+    "area": {
+      "eyebrow": "Your one area",
+      "title": "Start with one part of your life.",
+      "intro": "The same rules follow you into every room. Choose the one area where they cost you most right now. Your report meets you there.",
+      "items": [
+        {
+          "name": "Your body",
+          "body": "You feel at home everywhere, except in it."
+        },
+        {
+          "name": "Money",
+          "body": "You give more than you receive, so you're allowed to stay."
+        },
+        {
+          "name": "Family",
+          "body": "At the table, you're the version they can handle."
+        },
+        {
+          "name": "A place",
+          "body": "Here or there, you're never quite home."
+        },
+        {
+          "name": "Relationships",
+          "body": "You keep the peace, and lose your voice."
+        },
+        {
+          "name": "Your dream",
+          "body": "You hold it back, so no one feels left behind."
+        }
+      ],
+      "shift": "And when it begins to shift, you'll notice it quietly. You feel at home in your own choices. Mind, body and soul start working as a team. You say the thing instead of swallowing it. You respond, instead of react.",
+      "closing": "At night you go to bed knowing you were as true to yourself as you could be today. Tomorrow, that capacity is a little wider — one moment, one response at a time — and the rest of your life starts to follow."
+    },
+    "about": {
+      "eyebrow": "About me",
+      "title": "I'm Imane. <accent>My name means faith.</accent>",
+      "paragraphs": [
+        "Clients often arrive tangled, like headphone wires at the bottom of a bag. We untangle it together, slowly, until there's space again — in them, and in their lives.",
+        "I've spent nearly ten years in coaching and somatics, and tried many tools myself. But the mirror became my sanctuary: the one place I can be fully seen, and meet whatever comes up. It's where I learned to belong to myself, and where my work still happens, along with the small moments of the day where the old rules show up.",
+        "That's why I named my work Sakan eRouh: a home for the soul."
+      ],
+      "faith": "What I hope to give you is faith — in God, in life, in yourself.",
+      "credentials": "Teacher trainer in breathwork, meditation and yoga nidra · Hypnosis and EFT",
+      "imageAlt": "Imane holding an open journal, smiling"
+    },
+    "testimonials": [
+      {
+        "quote": "\"I come in tangled, like headphone wires — and leave with so much space.\"",
+        "by": "— Halima"
+      },
+      {
+        "quote": "\"So inviting, and so clear. I feel safe to say what I want to say.\"",
+        "by": "— Hajar"
+      },
+      {
+        "quote": "\"I really saw myself in it.\"",
+        "by": "— Fatima, on her report"
+      },
+      {
+        "quote": "\"It showed me the unspoken rules I couldn't see.\"",
+        "by": "— Doha, on her report"
+      },
+      {
+        "quote": "\"Answering the questions was therapy in itself.\"",
+        "by": "— Khadija, on the audit"
+      }
+    ],
+    "begin": {
+      "eyebrow": "Begin",
+      "title": "You do the looking. <accent>You won't be alone with it.</accent>",
+      "once": "one time",
+      "foundingUntil": "founding price until {foundingEnds}",
+      "regularFrom": "{regular} from {regularFrom}",
+      "includes": [
+        "<b>The audit</b> — about 45 minutes of questions. Some will stop you for a moment. That's the work already working. Give yourself a full hour, in one sitting.",
+        "<b>Your report</b> — written for the one area you choose. Your pattern, the rules underneath it, and your first shift.",
+        "<b>A <free>FREE</free> 45-minute conversation with me</b> <muted>(my private sessions are {session})</muted> — you bring what you found, and we look at it together, and at where you go from here."
+      ],
+      "walk": "You walk through it yourself. I'll be waiting at the other end.",
+      "howTitle": "How it goes",
+      "steps": [
+        "Give yourself this gift — leave your name and email, and step inside",
+        "Answer the questions in one quiet hour, then choose your one area",
+        "Read your report and answer three short questions",
+        "Book your 45-minute conversation with me"
+      ],
+      "spots": "<b>{open} of 10</b> conversations still open in {month}.",
+      "bank": "In Morocco and prefer a bank transfer? <link>Message me</link> and I'll send you the details.",
+      "limit": "Conversations are limited to 10 each month — first come, first served."
+    },
+    "closingQuote": "The way you learned to see yourself doesn't have to be the only way you see yourself.",
+    "footer": {
+      "logoAlt": "Sakan eRouh logo",
+      "translation": "Wherever you find the stillness of your soul, settle there — that is your home.",
+      "attribution": "— Shams Tabrizi"
+    },
+    "disclaimer": "The SakanBody Audit is an educational self-reflection tool. It is not a diagnosis, therapy, medical care or crisis support."
+  },
+  "beginPage": {
+    "metaTitle": "Begin your audit",
+    "back": "← Back",
+    "stepsLabel": "Steps",
+    "steps": [
+      "Your details",
+      "Payment",
+      "Your audit"
+    ],
+    "title": "Before we begin, <accent>who are you?</accent>",
+    "lead": "Your report and the link to book our conversation will come to this email.",
+    "name": "Your first name",
+    "namePlaceholder": "Your name",
+    "email": "Your email",
+    "emailPlaceholder": "you@email.com",
+    "updates": "Yes, send me occasional updates from Sakan eRouh. <i>(Optional — you can unsubscribe anytime.)</i>",
+    "noteTitle": "A gentle note before you begin",
+    "notes": [
+      "The SakanBody Audit is a space for personal reflection. It isn't therapy, medical care or a diagnosis, and it isn't meant for moments of crisis — if you're going through one, please reach out to someone who can be with you in person.",
+      "Give yourself one uninterrupted hour — early morning, late evening, whenever you can make it yours. The audit is answered in one sitting, so find a quiet place where you won't be disturbed. Take the time you need; whatever comes up is yours to meet, at your own pace. If you're working with a doctor or therapist, you're welcome to bring what you discover to them."
+    ],
+    "consent": "I'm choosing this for myself, and I take ownership of my experience.",
+    "pay": "Continue to payment — {price}",
+    "bank": "In Morocco and prefer a bank transfer? <link>Message me</link> and I'll send you the details.",
+    "orderEyebrow": "Your order",
+    "product": "SakanBody Audit",
+    "orderItems": [
+      "The audit — about 45 minutes",
+      "Your personal report",
+      "A 45-minute conversation with Imane"
+    ],
+    "orderQuote": "Take your time with the questions. They do their own work."
+  },
+  "readyPage": {
+    "metaTitle": "Your report is ready",
+    "eyebrow": "Your report is ready",
+    "title": "Thank you for giving yourself <accent>this hour.</accent>",
+    "intro": "What you just did is already the work. Your report is written for the one area you chose:",
+    "reportTitle": "Your SakanBody Report",
+    "reportMeta": "{area} · PDF · about 7 pages",
+    "download": "Download your report",
+    "howTitle": "How to read it",
+    "how": "<b>Part one</b> is your focus and your first step — start there. <b>Part two</b> is your whole pattern, for when you want to go deeper.",
+    "avatarAlt": "Imane",
+    "callTitle": "Your 45-minute conversation with me",
+    "callBody": "Our conversation is about your report and your chosen area — <b>{area}</b>. You bring what you’ve noticed; we look at it together, and at your first step there.",
+    "callBodyNoArea": "Our conversation is about your report. You bring what you’ve noticed; we look at it together, and at your first step there.",
+    "questionsTitle": "Three questions to bring with you",
+    "questions": [
+      "Which line in your report did your body react to most?",
+      "What happened when you tried your first shift?",
+      "What would you like to feel differently in this area, one month from now?"
+    ],
+    "book": "Book your conversation",
+    "note": "Conversations are limited to 10 each month — first come, first served. Read your report and try your first shift before we meet.",
+    "quote": "The way you learned to see yourself doesn’t have to be the only way you see yourself.",
+    "disclaimer": "The SakanBody Audit is an educational self-reflection tool. It is not a diagnosis, therapy, medical care or crisis support."
   }
 }

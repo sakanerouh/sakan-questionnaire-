@@ -4,6 +4,7 @@ import { auditDatabase, findAuditSession } from "./access";
 import { AuditError } from "./http";
 import type { AuditPrice } from "./types";
 import { checkoutGrantsReportAccess } from "@/lib/stripe/checkoutAccess";
+import { auditSettings } from "@/content/auditSettings";
 
 export function checkoutStripe() {
   const key = process.env.STRIPE_SECRET_KEY;
@@ -19,7 +20,12 @@ export async function getAuditPrice(): Promise<AuditPrice> {
     const price = await checkoutStripe().prices.retrieve(process.env.STRIPE_PRICE_ID!);
     if (!price.active || price.type !== "one_time" || price.unit_amount === null || price.unit_amount <= 0) return null;
     const digits = new Intl.NumberFormat("en", { style: "currency", currency: price.currency }).resolvedOptions().maximumFractionDigits ?? 2;
-    return { amount: price.unit_amount / 10 ** digits, currency: price.currency };
+    const amount = price.unit_amount / 10 ** digits;
+    // The pages show the price from src/content/auditSettings.ts; Stripe decides what is charged.
+    if (price.currency !== "eur" || amount !== auditSettings.price) {
+      console.warn(`[audit price] Stripe charges ${amount} ${price.currency.toUpperCase()}, but the pages say €${auditSettings.price}. Update Stripe (STRIPE_PRICE_ID) or src/content/auditSettings.ts so they match.`);
+    }
+    return { amount, currency: price.currency };
   } catch { return null; }
 }
 

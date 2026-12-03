@@ -6,8 +6,8 @@ import { AuditCheckout } from "@/components/questionnaire/AuditCheckout";
 import { demoEnabled } from "@/lib/audit/access";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  const t = await getTranslations({ locale: normalizeLocale((await params).locale), namespace: "auditCheckout" });
-  return { title: t("choose"), robots: { index: false, follow: false } };
+  const t = await getTranslations({ locale: normalizeLocale((await params).locale), namespace: "beginPage" });
+  return { title: t("metaTitle"), robots: { index: false, follow: false } };
 }
 export default async function PaymentPage({ params, searchParams }: {
   params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>>;
