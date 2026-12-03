@@ -1,5 +1,4 @@
-import { motion } from "framer-motion";
-import { Sparkles } from "lucide-react";
+import { accentLastWord, withBdi } from "@/components/sakan/Brand";
 
 export function SectionIntro({
   eyebrow,
@@ -11,27 +10,11 @@ export function SectionIntro({
   body: string;
 }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 22 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -16 }}
-      transition={{ duration: 0.45 }}
-      className="mx-auto max-w-3xl text-center"
-    >
-      <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#3E4631] text-[#FBF9F8]">
-        <Sparkles className="h-6 w-6" aria-hidden />
-      </div>
-      {eyebrow && (
-        <p className="mt-8 text-xs font-semibold uppercase tracking-[0.28em] text-[#82542A]">
-          {eyebrow}
-        </p>
-      )}
-      <h1 className="mt-4 text-4xl font-semibold leading-tight text-[#28301C] sm:text-5xl">
-        {title}
-      </h1>
-      <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-[#464840]">
-        {body}
-      </p>
-    </motion.div>
+    <>
+      {eyebrow && <p className="sb-eyebrow mt-3.5">{withBdi(eyebrow)}</p>}
+      <h1 className="sb-h1 text-[clamp(2.1rem,5.5vw,3rem)]">{accentLastWord(title)}</h1>
+      <p className="sb-lead">{withBdi(body)}</p>
+      <div className="sb-divider" aria-hidden />
+    </>
   );
 }

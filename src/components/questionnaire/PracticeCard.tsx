@@ -1,10 +1,10 @@
-import { Sparkles } from "lucide-react";
+import Image from "next/image";
 
 export function PracticeCard({ practice }: { practice: string }) {
   return (
-    <div className="rounded-[8px] border border-[#e4cda9] bg-white/58 p-5">
-      <Sparkles className="h-5 w-5 text-[#A95888]" aria-hidden />
-      <p className="mt-4 text-base leading-7 text-[#5d402d]">{practice}</p>
+    <div className="flex flex-col gap-3 rounded-2xl border border-sb-line bg-sb-white p-5">
+      <Image src="/brand/motifs/icon-loop.svg" alt="" width={32} height={32} />
+      <p className="m-0 leading-7">{practice}</p>
     </div>
   );
 }

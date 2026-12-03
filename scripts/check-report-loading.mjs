@@ -82,7 +82,7 @@ try {
     }
 
     await page.getByRole("heading", { name: content.reportTitle, exact: true }).waitFor();
-    assert.equal(await page.getByRole("button", { name: "Download PDF" }).isEnabled(), true);
+    assert.equal(await page.getByRole("button", { name: "Download my report (PDF)" }).isEnabled(), true);
     assert.equal(generations, scenario === "generate" ? 1 : 0);
     assert.deepEqual(errors, []);
     console.log(`PASS ${scenario}: report opens; generation requests=${generations}`);

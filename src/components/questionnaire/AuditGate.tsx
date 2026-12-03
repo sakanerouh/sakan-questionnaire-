@@ -6,6 +6,7 @@ import { useRouter } from "@/i18n/navigation";
 import { initializeAuditClient } from "@/lib/audit/client";
 import type { AppLocale } from "@/i18n/routing";
 import { nextStepsWhatsAppUrl } from "@/content/nextSteps";
+import { SakanStatus } from "@/components/sakan/Brand";
 
 export function AuditGate({ children }: { children: React.ReactNode }) {
   const locale = useLocale() as AppLocale;
@@ -25,10 +26,10 @@ export function AuditGate({ children }: { children: React.ReactNode }) {
     return () => { cancelled = true; };
   }, [locale, router, t, attempt]);
   if (ready) return children;
-  return <main className="grid min-h-screen place-items-center bg-[#f5f2e9] px-6 text-[#1f3f34]">
-    <div className="max-w-lg text-center" aria-live="polite"><p>{error || t("checking")}</p>
-      {error && <><button type="button" onClick={retry} className="mt-5 rounded-full bg-[#1f3f34] px-6 py-3 text-white">{t("retry")}</button>
-        <a className="ms-4 underline" href={nextStepsWhatsAppUrl(locale === "ar" ? "مرحبًا، أحتاج إلى المساعدة لاستعادة الوصول إلى تدقيقي." : "Hello, I need help restoring access to my audit.")} target="_blank" rel="noopener noreferrer">{t("contact")}</a></>}
-    </div>
-  </main>;
+  return <SakanStatus body={error || t("checking")} busy={!error}>
+    {error && <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+      <button type="button" onClick={retry} className="sb-btn">{t("retry")}</button>
+      <a className="sb-btn sb-btn--text" href={nextStepsWhatsAppUrl(locale === "ar" ? "مرحبًا، أحتاج إلى المساعدة لاستعادة الوصول إلى تدقيقي." : "Hello, I need help restoring access to my audit.")} target="_blank" rel="noopener noreferrer">{t("contact")}</a>
+    </div>}
+  </SakanStatus>;
 }

@@ -251,7 +251,19 @@
     }
   },
   "questionnaireUi": {
-    "seeResult": "Voir mon résultat",
+    "progress": "Question {current} sur {total}",
+    "begin": "Commencer",
+    "writeReport": "Écrire mon rapport",
+    "welcomeReportLine": "Votre rapport est écrit pour vous à la fin",
+    "welcomeQuote": "Quand vous voyez le schéma, vous pouvez cesser de lutter contre vous-même.",
+    "focusAreaHints": {
+      "body": "You feel at home everywhere, except in it.",
+      "money": "You give more than you receive, so you're allowed to stay.",
+      "family": "At the table, you're the version they can handle.",
+      "place": "Here or there, you're never quite home.",
+      "relationships": "You keep the peace, and lose your voice.",
+      "dream": "You hold it back, so no one feels left behind."
+    },
     "optional": "Cette réflexion est facultative. Vous pouvez continuer lorsque vous vous sentez prête.",
     "defaultPlaceholder": "Écrivez ce qui vous semble vrai. Les fragments sont les bienvenus.",
     "featuredReflection": "Réflexion mise en lumière",
@@ -260,9 +272,6 @@
     "sabotageNow": "Le visage que peuvent prendre vos freins aujourd’hui",
     "sabotagePending": "Votre schéma actuel se dessine encore.",
     "progressSaved": "Votre progression est enregistrée automatiquement",
-    "readingPattern": "Lecture de votre schéma",
-    "analyzingTitle": "Vos réponses se rassemblent pour former un miroir.",
-    "analyzingBody": "Il ne s’agit pas de poser un diagnostic. Nous observons simplement la protection, son coût et la vie qui commence à émerger.",
     "validationTitle": "Une petite pause, tout en douceur.",
     "validationText": "Choisissez ou écrivez ce qui vous ressemble le plus avant de continuer. Les questions facultatives sont clairement indiquées.",
     "analysisErrorTitle": "L’analyse n’a pas pu aboutir.",
@@ -283,8 +292,7 @@
       "Mise à jour du système nerveux",
       "Pratiques personnalisées",
       "Exploration de l’identité"
-    ],
-    "intensityScore": "Score d’intensité"
+    ]
   },
   "payment": {
     "emailInvalid": "Saisissez une adresse e-mail valide afin que votre rapport puisse vous être associé.",
@@ -302,15 +310,10 @@
     "demoText": "Les clés Stripe ne sont pas configurées localement ; le rapport s’ouvre donc en mode démonstration."
   },
   "reportUi": {
-    "steps": [
-      "Lecture de vos réponses",
-      "Cartographie des rôles protecteurs",
-      "Rédaction des sections approfondies",
-      "Préparation du parcours d’intégration"
-    ],
-    "writing": "Rédaction en cours",
-    "writingTitle": "Votre rapport complet est en cours de rédaction.",
-    "writingBody": "Cela peut prendre un peu de temps, car le rapport est créé à partir de vos réponses précises. Gardez cette page ouverte : le rapport final s’affichera ici.",
+    "writingEyebrow": "Merci",
+    "writingHeadline": "Votre rapport est en cours <em>d’écriture.</em>",
+    "writingLine": "Cela prend environ une minute. Inspirez lentement, puis expirez plus longuement.",
+    "writingQuote": "Rien ne manque. Tout cela vous a menée ici.",
     "retry": "Relancer la génération",
     "generationError": "La génération du rapport a échoué.",
     "openingReport": "Ouverture de votre rapport...",
@@ -323,7 +326,7 @@
     "begin": "Commencer le questionnaire",
     "back": "Revenir à l’aperçu",
     "preparingPdf": "Préparation du PDF...",
-    "downloadPdf": "Télécharger le PDF",
+    "downloadPdf": "Télécharger mon rapport (PDF)",
     "pdfError": "Le PDF n’a pas pu être créé.",
     "reportEyebrow": "Rapport d’audit SakanBody",
     "fallbackSubtitle": "{dominant}. Votre rôle protecteur secondaire est {secondary}, créant un mélange nuancé de protection et de devenir.",
@@ -362,6 +365,12 @@
     "s1Title": "Four protectors. Two are driving.",
     "gift": "Gift",
     "burden": "Burden",
+    "key": {
+      "anticipator": "Always scanning, staying alert (hypervigilance)",
+      "harmonizer": "Keeping the peace, pleasing, being easy to love",
+      "performer": "Achieving and performing to earn your place",
+      "quiter": "Pulling back, going quiet, freezing or hiding"
+    },
     "s2Eyebrow": "02 · The silent promises you keep to belong",
     "s2Title": "Promises you never chose to make",
     "s2Note": "Taken from your own answers, in your words or close to them.",
@@ -383,6 +392,15 @@
     "travelsBody": "When another part of your life asks for attention, come back to these pages. The same promises are at work there, and now you know their names.",
     "quote": "The way you learned to see yourself doesn't have to be the only way you see yourself.",
     "disclaimer": "This report is for self-reflection only. It is not a diagnosis, therapy, medical care or crisis support. If anything here feels overwhelming, please reach out to a qualified professional."
+  },
+  "reportReady": {
+    "eyebrow": "Your SakanBody report",
+    "thanks": "Thank you for giving yourself <em>this hour.</em>",
+    "mainRole": "Your main role",
+    "bookTitle": "Your 45-minute conversation with Imane",
+    "bookBody": "Read your report, try your first step, and bring your own reflections.",
+    "bookCta": "Book my conversation",
+    "brandQuote": "And wherever you find your soul's peace, stay — that is your home."
   },
   "questionnaire": {
     "sections": {

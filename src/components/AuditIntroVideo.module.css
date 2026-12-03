@@ -48,3 +48,18 @@
   .footer { gap: 12px; }
   .continue { width: 100%; }
 }
+
+/* Inside the SakanBody flow (the questionnaire's welcome screen) the dialog uses the design theme.
+   The landing page keeps its own look. */
+:global(html .sb-page) .dialog { border-color: var(--sb-line-2); border-radius: var(--sb-radius-card); background: var(--sb-white); color: var(--sb-ink); font-family: var(--sb-sans); font-weight: 300; box-shadow: 0 24px 90px rgba(58, 42, 48, .25); }
+:global(html .sb-page) .dialog::backdrop { background: rgba(58, 42, 48, .55); }
+:global(html .sb-page) .eyebrow { color: var(--sb-accent); font-weight: 500; letter-spacing: .24em; }
+:global(html .sb-page) .dialog .title { font-family: var(--sb-serif); font-weight: 300; }
+:global(html .sb-page) .close { border-color: var(--sb-line-2); background: var(--sb-white); color: var(--sb-ink); }
+:global(html .sb-page) .close:hover { background: var(--sb-blush); }
+:global(html .sb-page) .description, :global(html .sb-page) .fallback { color: var(--sb-ink-soft); }
+:global(html .sb-page) .fallback a { color: var(--sb-accent); }
+:global(html .sb-page) .continue { background: var(--sb-accent); color: var(--sb-white); font-weight: 400; }
+:global(html .sb-page) .continue:hover { background: var(--sb-accent-hov); }
+:global(html .sb-page) .dialog a:focus-visible, :global(html .sb-page) .dialog button:focus-visible { outline-color: var(--sb-accent); }
+:global(html[dir="rtl"] .sb-page) .eyebrow { letter-spacing: 0; }

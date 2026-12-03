@@ -1,183 +1,198 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { SakanFooter, withBdi } from "@/components/sakan/Brand";
+import { quoted, RoleBars } from "@/components/sakan/ReportReady";
 import { Link } from "@/i18n/navigation";
 import type { GeneratedReportV2 } from "@/lib/generatedReportV2";
 import type { SakanResult } from "@/lib/schemas";
+import styles from "./ReportV2View.module.css";
 
-const card =
-  "rounded-[8px] border border-[#e4cda9] bg-[#fffaf2]/78 p-6 shadow-[0_18px_55px_rgba(75,47,32,0.08)] sm:p-8";
-const eyebrow = "text-xs font-semibold uppercase tracking-[0.2em] text-[#7C3C60]";
-const heading = "mt-2 text-2xl font-semibold text-[#352317]";
-const bodyText = "text-base leading-8 text-[#5d402d]";
-
-function Section({ label, title, children }: { label: string; title: ReactNode; children: ReactNode }) {
-  return (
-    <section className={card}>
-      <p className={eyebrow}>{label}</p>
-      <h2 className={heading}>{title}</h2>
-      <div className="mt-5 grid gap-4">{children}</div>
-    </section>
-  );
-}
-
-export function ReportV2View({ content, result }: { content: GeneratedReportV2; result: SakanResult }) {
+/**
+ * The body of the v2 report, in the same order, with the same headings and colours as
+ * the PDF (src/lib/reportHtml.ts). The page header (area, title, main role, download,
+ * booking) is rendered by ReportPageClient.
+ */
+export function ReportV2View({
+  content,
+  result,
+  bookingUrl,
+}: {
+  content: GeneratedReportV2;
+  result: SakanResult;
+  bookingUrl?: string;
+}) {
   const t = useTranslations("reportV2");
   const roles = useTranslations("archetypes");
+  const locale = useLocale();
   const areaName = t(`area.${content.focusArea}`);
   const roleCard = (id: SakanResult["dominant"], reading: GeneratedReportV2["dominantRole"]) => (
-    <div className="rounded-[8px] border border-[#ead5e2] bg-white/58 p-5">
-      <p className="text-sm font-semibold text-[#7C3C60]">{roles(`${id}.name`)}</p>
-      <p className="mt-2 text-lg italic text-[#352317]">“{roles(`${id}.promise`)}”</p>
-      <p className="mt-3 text-sm leading-7 text-[#5d402d]">
-        <strong>{t("gift")}:</strong> {reading.gift}
-      </p>
-      <p className="mt-1 text-sm leading-7 text-[#5d402d]">
-        <strong>{t("burden")}:</strong> {reading.burden}
+    <div className={styles.card}>
+      <span className={styles.role}>{roles(`${id}.name`)}</span>
+      <p className={styles.promise}>{quoted(roles(`${id}.promise`), locale)}</p>
+      <p className={styles.muted}>
+        <b>{t("gift")}:</b> {withBdi(reading.gift)} <b>{t("burden")}:</b> {withBdi(reading.burden)}
       </p>
     </div>
   );
+  const bookClass = "sb-btn self-start";
 
   return (
     <>
-      <section className={card}>
-        <p className={eyebrow}>
-          {t("areaEyebrow")} · {areaName}
-        </p>
-        <p className={`mt-4 text-lg leading-9 text-[#352317] sm:text-xl`}>{content.openingLetter}</p>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-[8px] border border-[#ead5e2] bg-white/58 p-4">
-            <p className="text-sm font-semibold text-[#352317]">{t("part1Title")}</p>
-            <p className="mt-1 text-sm text-[#6c4b37]">{t("part1Body")}</p>
-          </div>
-          <div className="rounded-[8px] border border-[#ead5e2] bg-white/58 p-4">
-            <p className="text-sm font-semibold text-[#352317]">{t("part2Title")}</p>
-            <p className="mt-1 text-sm text-[#6c4b37]">{t("part2Body")}</p>
-          </div>
-        </div>
-      </section>
-
-      <Section label={t("s1Eyebrow")} title={t("s1Title")}>
-        <div className="grid gap-4 lg:grid-cols-2">
-          {roleCard(result.dominant, content.dominantRole)}
-          {roleCard(result.secondary, content.secondaryRole)}
-        </div>
-      </Section>
-
-      <Section label={t("s2Eyebrow")} title={t("s2Title")}>
-        <ul className="grid gap-3">
-          {content.silentPromises.map((promise) => (
-            <li key={promise} className="flex items-baseline gap-3 text-lg leading-8 text-[#352317]">
-              <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-[#C98592]" />
-              <span>{promise}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="text-sm text-[#6c4b37]">{t("s2Note")}</p>
-      </Section>
-
-      <Section label={t("s3Eyebrow", { area: areaName })} title={t("s3Title")}>
-        <div className="divide-y divide-[#ead5e2] border-y border-[#ead5e2]">
-          {content.areaMoments.map((moment) => (
-            <div key={moment.moment} className="grid gap-2 py-4 sm:grid-cols-[180px_1fr] sm:gap-5">
-              <p className="font-semibold text-[#352317]">{moment.moment}</p>
-              <p className={bodyText}>{moment.text}</p>
+      <div className={styles.doc}>
+        <section className={styles.section}>
+          <p className={styles.serif}>{withBdi(content.openingLetter)}</p>
+          <div className={styles.grid2}>
+            <div className={styles.outline}>
+              <b>{t("part1Title")}</b>
+              <span className={styles.muted}>{t("part1Body")}</span>
             </div>
-          ))}
-        </div>
-        <div className="rounded-[8px] bg-white/58 p-5">
-          <p className={eyebrow}>{t("costs")}</p>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-3">
-            {content.areaCosts.map((cost) => (
-              <li key={cost} className="text-sm leading-6 text-[#5d402d]">
-                {cost}
+            <div className={styles.outline}>
+              <b>{t("part2Title")}</b>
+              <span className={styles.muted}>{t("part2Body")}</span>
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <p className={styles.eye}>{t("s1Eyebrow")}</p>
+          <h2>{t("s1Title")}</h2>
+          <RoleBars scores={result.scores} dominant={result.dominant} secondary={result.secondary} />
+          <div className={styles.grid2}>
+            {roleCard(result.dominant, content.dominantRole)}
+            {roleCard(result.secondary, content.secondaryRole)}
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <p className={styles.eye}>{t("s2Eyebrow")}</p>
+          <h2>{t("s2Title")}</h2>
+          <ul className={styles.promises}>
+            {content.silentPromises.map((promise) => (
+              <li key={promise}>
+                <span aria-hidden className={styles.dot} />
+                <span className={styles.serif}>{withBdi(promise)}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-lg italic text-[#352317]">{content.areaQuestion}</p>
-        </div>
-      </Section>
+          <p className={styles.muted}>{t("s2Note")}</p>
+        </section>
 
-      <Section
-        label={t("s4Eyebrow")}
-        title={
-          <>
-            {t("s4Title")} <em className="text-[#7C3C60]">{content.firstShift.name}</em>
-          </>
-        }
-      >
-        <p className={bodyText}>{content.firstShift.intro}</p>
-        <ol className="grid gap-3">
-          {content.firstShift.steps.map((step, index) => (
-            <li key={step} className="flex items-start gap-3">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[#C98592] text-sm text-[#7C3C60]">
-                {index + 1}
-              </span>
-              <span className={bodyText}>{step}</span>
-            </li>
-          ))}
-        </ol>
-        <div className="rounded-[8px] border border-[#ead5e2] bg-white/58 p-5">
-          <div className="grid grid-cols-7 gap-2 text-center text-xs text-[#6c4b37]">
-            {[1, 2, 3, 4, 5, 6, 7].map((day) => (
-              <span key={day}>{t("day", { day })}</span>
+        <section className={styles.section}>
+          <p className={styles.eye}>{t("s3Eyebrow", { area: areaName })}</p>
+          <h2>{t("s3Title")}</h2>
+          <div className={styles.rows}>
+            {content.areaMoments.map((moment) => (
+              <div key={moment.moment} className={styles.row}>
+                <b>{withBdi(moment.moment)}</b>
+                <span>{withBdi(moment.text)}</span>
+              </div>
             ))}
           </div>
-          <p className="mt-4 text-sm leading-7 text-[#5d402d]">{content.firstShift.eveningQuestion}</p>
-        </div>
-      </Section>
-
-      <Section label={t("s5Eyebrow")} title={t("s5Title")}>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {content.ripple.map((item) => (
-            <div key={item.area}>
-              <p className="font-semibold text-[#352317]">{item.area}</p>
-              <p className="mt-1 text-sm leading-7 text-[#5d402d]">{item.text}</p>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section label={t("s6Eyebrow")} title={t("s6Title")}>
-        <ol className="grid list-decimal gap-2 ps-5">
-          {content.callQuestions.map((question) => (
-            <li key={question} className={bodyText}>
-              {question}
-            </li>
-          ))}
-        </ol>
-        <Link
-          href="/next-steps"
-          className="sakan-gradient inline-flex min-h-11 w-fit items-center justify-center rounded-full px-5 text-sm font-semibold text-[#fffaf2]"
-        >
-          {t("book")}
-        </Link>
-      </Section>
-
-      <section className={`${card} text-center`}>
-        <p className={eyebrow}>{t("p2Eyebrow")}</p>
-        <h2 className="mt-2 text-3xl font-semibold text-[#352317]">{t("p2Title")}</h2>
-        <p className="mx-auto mt-3 max-w-2xl text-base leading-8 text-[#6c4b37]">{t("p2Body")}</p>
-      </section>
-
-      {content.wholePattern.map((theme, index) => (
-        <section key={`${index}-${theme.label}`} className={card}>
-          <p className={eyebrow}>
-            {String(index + 1).padStart(2, "0")} · {theme.label}
-          </p>
-          <h3 className={heading}>{theme.title}</h3>
-          <p className={`mt-4 ${bodyText}`}>{theme.body}</p>
-          <p className="mt-4 text-lg italic text-[#7A3542]">{theme.question}</p>
+          <div className={styles.box}>
+            <p className={styles.eye}>{t("costs")}</p>
+            <ul className={`${styles.grid3} ${styles.costs} m-0 list-none p-0`}>
+              {content.areaCosts.map((cost) => (
+                <li key={cost}>{withBdi(cost)}</li>
+              ))}
+            </ul>
+            <p className={styles.q}>{withBdi(content.areaQuestion)}</p>
+          </div>
         </section>
-      ))}
 
-      <section className={`${card} text-center`}>
-        <p className={eyebrow}>{t("travelsTitle")}</p>
-        <p className="mx-auto mt-3 max-w-2xl text-base leading-8 text-[#5d402d]">{t("travelsBody")}</p>
-        <p className="mx-auto mt-6 max-w-2xl text-xl italic text-[#352317]">{t("quote")}</p>
-        <p className="mx-auto mt-6 max-w-2xl text-xs leading-6 text-[#6c4b37]">{t("disclaimer")}</p>
-      </section>
+        <section className={styles.section}>
+          <p className={styles.eye}>{t("s4Eyebrow")}</p>
+          <h2>
+            {t("s4Title")} <em>{withBdi(content.firstShift.name)}</em>
+          </h2>
+          <p>{withBdi(content.firstShift.intro)}</p>
+          <ol className={styles.steps}>
+            {content.firstShift.steps.map((step, index) => (
+              <li key={step}>
+                <span className={styles.num}>{index + 1}</span>
+                <span>{withBdi(step)}</span>
+              </li>
+            ))}
+          </ol>
+          <div className={styles.tracker}>
+            <div className={styles.days}>
+              {[1, 2, 3, 4, 5, 6, 7].map((day) => (
+                <div key={day}>
+                  <span aria-hidden />
+                  {t("day", { day })}
+                </div>
+              ))}
+            </div>
+            <p className={styles.muted}>{withBdi(content.firstShift.eveningQuestion)}</p>
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <p className={styles.eye}>{t("s5Eyebrow")}</p>
+          <h2>{t("s5Title")}</h2>
+          <div className={styles.grid3}>
+            {content.ripple.map((item) => (
+              <div key={item.area} className="flex flex-col gap-1.5">
+                <b>{withBdi(item.area)}</b>
+                <span className={styles.muted}>{withBdi(item.text)}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className={styles.call}>
+          <p className={styles.eye}>{t("s6Eyebrow")}</p>
+          <h2>{t("s6Title")}</h2>
+          <ol>
+            {content.callQuestions.map((question) => (
+              <li key={question}>{withBdi(question)}</li>
+            ))}
+          </ol>
+          {bookingUrl ? (
+            <a className={bookClass} href={bookingUrl} target="_blank" rel="noopener noreferrer">
+              {t("book")}
+            </a>
+          ) : (
+            <Link className={bookClass} href="/next-steps">
+              {t("book")}
+            </Link>
+          )}
+        </section>
+
+        <section className={styles.part2}>
+          <div className={styles.p2head}>
+            <svg viewBox="0 0 120 40" width="120" height="40" fill="none" stroke="var(--sb-motif)" strokeWidth="1.1" strokeLinecap="round" aria-hidden>
+              <path d="M60 40 V6 M60 26 C52 22 46 16 40 14 M60 26 C68 22 74 16 80 14 M60 16 C56 12 54 8 52 4 M60 16 C64 12 66 8 68 4" />
+              <g fill="var(--sb-dot)" stroke="none">
+                <circle cx="60" cy="6" r="2.6" />
+                <circle cx="40" cy="14" r="2" />
+                <circle cx="80" cy="14" r="2" />
+              </g>
+            </svg>
+            <p className={styles.eye}>{t("p2Eyebrow")}</p>
+            <h2 className={styles.p2title}>{t("p2Title")}</h2>
+            <p className={styles.muted}>{t("p2Body")}</p>
+          </div>
+          {content.wholePattern.map((theme, index) => (
+            <article key={`${index}-${theme.label}`} className={styles.theme}>
+              <p className={styles.lab}>
+                {String(index + 1).padStart(2, "0")} · {withBdi(theme.label)}
+              </p>
+              <h3>{withBdi(theme.title)}</h3>
+              <p>{withBdi(theme.body)}</p>
+              <p className={styles.q}>{withBdi(theme.question)}</p>
+            </article>
+          ))}
+          <div className={`${styles.box} ${styles.center}`}>
+            <p className={styles.eye}>{t("travelsTitle")}</p>
+            <p>{t("travelsBody")}</p>
+          </div>
+        </section>
+      </div>
+
+      <SakanFooter quote={t("quote")}>
+        <p className="max-w-[560px] text-xs leading-5 text-sb-ink-soft">{t("disclaimer")}</p>
+      </SakanFooter>
     </>
   );
 }

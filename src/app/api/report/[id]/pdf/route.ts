@@ -22,6 +22,7 @@ import { localeSchema, type SupportedLocale } from "@/lib/schemas";
 import { isReportV2, type GeneratedReportV2 } from "@/lib/generatedReportV2";
 import { renderReportHtml } from "@/lib/reportHtml";
 import { htmlToPdf } from "@/lib/reportPdf";
+import { tidyCalUrl } from "@/lib/booking";
 
 export const runtime = "nodejs";
 // v2 PDFs are printed by headless Chromium.
@@ -275,7 +276,7 @@ const buildPdf = async (content: PdfContent, result: PdfResult, locale: Supporte
 };
 
 const bookingUrl = (locale: SupportedLocale) => {
-  const configured = (locale === "ar" ? process.env.TIDYCAL_URL_AR : process.env.TIDYCAL_URL_EN)?.trim();
+  const configured = tidyCalUrl(locale);
   if (configured) return configured;
   // Without a TidyCal link, point to the next-steps page (WhatsApp booking).
   const site = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000").replace(/\/$/, "");

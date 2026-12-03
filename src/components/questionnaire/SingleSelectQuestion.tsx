@@ -1,37 +1,42 @@
 import type { Option } from "@/lib/questionnaire";
+import { OptionText, optionShortcut } from "./OptionText";
 
 export function SingleSelectQuestion({
+  name,
+  legend,
   options,
   value,
   onChange,
   getLabel,
+  getHint,
 }: {
+  name: string;
+  legend: string;
   options: Option[];
   value: string;
   onChange: (value: string) => void;
   getLabel: (id: string) => string;
+  getHint?: (id: string) => string | undefined;
 }) {
-  return (
-    <div className="grid gap-3">
-      {options.map((option, index) => {
-        const selected = value === option.id;
+  const withHints = options.some((option) => getHint?.(option.id));
 
-        return (
-          <button
-            key={option.id}
-            type="button"
-            aria-keyshortcuts={index < 9 ? String(index + 1) : index === 9 ? "0" : undefined}
-            onClick={() => onChange(option.id)}
-            className={`rounded-[8px] border p-4 text-left text-base leading-7 transition ${
-              selected
-                ? "border-[#3E4631] bg-[#3E4631] text-[#FBF9F8] shadow-[0_18px_45px_rgba(40,48,28,0.18)]"
-                : "border-[#C6C7BD] bg-[#FBF9F8]/72 text-[#464840] hover:border-[#ABB499] hover:bg-[#F5F3F3]"
-            }`}
-          >
-            {getLabel(option.id)}
-          </button>
-        );
-      })}
-    </div>
+  return (
+    <fieldset className={`sb-options min-w-0 ${withHints ? "gap-[9px]" : ""}`}>
+      <legend className="sr-only">{legend}</legend>
+      {options.map((option, index) => (
+        <label key={option.id} className={`sb-option ${withHints ? "px-[18px] py-3" : ""}`}>
+          <input
+            type="radio"
+            name={name}
+            value={option.id}
+            checked={value === option.id}
+            onChange={() => onChange(option.id)}
+            aria-keyshortcuts={optionShortcut(index)}
+          />
+          <span className="sb-option__mark" aria-hidden />
+          <OptionText label={getLabel(option.id)} hint={getHint?.(option.id)} />
+        </label>
+      ))}
+    </fieldset>
   );
 }

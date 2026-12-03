@@ -2,15 +2,16 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { ArrowLeft } from "lucide-react";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { SakanStatus, SakanTop } from "@/components/sakan/Brand";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { useQuestionnaireStore } from "@/lib/questionnaireStore";
 import type { SakanResult } from "@/lib/schemas";
+import { focusAreaFromAnswers } from "@/lib/generatedReportV2";
 import { ResultTeaser } from "./ResultTeaser";
 
-export function ResultPageClient() {
+export function ResultPageClient({ bookingUrl }: { bookingUrl?: string }) {
   const router = useRouter();
   const locale = useLocale() as AppLocale;
   const t = useTranslations("resultUi");
@@ -89,31 +90,30 @@ export function ResultPageClient() {
 
   if (!mounted || !result || unlocked === null) {
     return (
-      <main className="min-h-screen bg-[#FBF9F8] px-5 py-10 text-[#28301C] sm:px-8">
-        <div className="mx-auto grid min-h-[calc(100vh-5rem)] place-items-center">
-          <p className="max-w-xl text-center text-lg leading-8 text-[#464840]">
-            {accessError ? checkout("accessError") : analysisError ?? t("preparing")}
-            {accessError && <button className="mt-4 block w-full underline" type="button" onClick={() => { setAccessError(false); setAccessAttempt((value) => value + 1); }}>{checkout("retry")}</button>}
-          </p>
-        </div>
-      </main>
+      <SakanStatus
+        body={accessError ? checkout("accessError") : analysisError ?? t("preparing")}
+        busy={!accessError && !analysisError}
+      >
+        {accessError && (
+          <button className="sb-btn" type="button" onClick={() => { setAccessError(false); setAccessAttempt((value) => value + 1); }}>
+            {checkout("retry")}
+          </button>
+        )}
+      </SakanStatus>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[#FBF9F8] px-5 py-8 text-[#28301C] sm:px-8">
-      <div className="grain" />
-      <div className="mx-auto mb-8 flex max-w-6xl items-center justify-between gap-4">
-        <Link
-          href="/questionnaire/start"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#464840]"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden />
+    <main className="sb-page">
+      <SakanTop>
+        <LanguageSwitcher theme="sakan" className="shrink-0" />
+      </SakanTop>
+      <div className="sb-wrap">
+        <Link href="/questionnaire/start" className="sb-btn sb-btn--text mb-1">
           {t("returnToAnswers")}
         </Link>
-        <LanguageSwitcher theme="olive" />
       </div>
-      <ResultTeaser result={result} unlocked={unlocked} />
+      <ResultTeaser result={result} unlocked={unlocked} area={focusAreaFromAnswers(answers)} bookingUrl={bookingUrl} />
     </main>
   );
 }

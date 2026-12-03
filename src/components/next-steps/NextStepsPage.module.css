@@ -51,10 +51,6 @@
 .closing { display: flex; align-items: center; justify-content: center; gap: 24px; color: var(--gold); font-family: var(--font-libre-caslon), Georgia, serif; font-size: 21px; font-style: italic; line-height: 1.5; }
 .closing::before, .closing::after { content: ""; width: 100px; height: 1px; flex-shrink: 1; background: #c3a685; }
 .whatsappNote { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 14px; color: #6a6f61; font-size: 11px; line-height: 1.7; }
-.reportInvite { margin-top: 6px; padding: 32px; border: 1px solid #d5d8c7; border-radius: 12px; background: #f0f0e5; color: #283b2b; }
-.reportInvite h2 { font-family: var(--font-libre-caslon), Georgia, serif; font-size: 30px; line-height: 1.4; }
-.reportInvite p { max-width: 660px; margin-top: 10px; font-size: 16px; line-height: 1.8; }
-.reportInvite .cta { min-width: 0; font-family: inherit; font-size: 14px; }
 :global(html[lang="ar"]) .page,
 :global(html[lang="ar"]) .hero h1,
 :global(html[lang="ar"]) .introduction,
@@ -62,8 +58,7 @@
 :global(html[lang="ar"]) .card h3,
 :global(html[lang="ar"]) .cardBody,
 :global(html[lang="ar"]) .cta,
-:global(html[lang="ar"]) .closing,
-:global(html[lang="ar"]) .reportInvite { font-family: var(--font-amiri), Georgia, serif; letter-spacing: 0; }
+:global(html[lang="ar"]) .closing { font-family: var(--font-amiri), Georgia, serif; letter-spacing: 0; }
 :global(html[lang="ar"]) .hero h1 { line-height: 1.5; }
 :global(html[lang="ar"]) .eyebrow { font-size: 16px; letter-spacing: 0; }
 :global(html[lang="ar"]) .card { padding: 26px 26px 26px 90px; }
@@ -74,7 +69,6 @@
 :global(html[lang="ar"]) .badge { font-size: 15px; }
 :global(html[lang="ar"]) .cta { font-size: 23px; }
 :global(html[lang="ar"]) .whatsappNote { font-size: 17px; }
-:global(html[lang="ar"]) .reportInvite h2 { font-family: var(--font-amiri), Georgia, serif; }
 :global(html[dir="rtl"]) .cta > svg { transform: scaleX(-1); }
 :global(html[dir="rtl"]) .sprig { transform: scaleX(-1); }
 @media (max-width: 900px) {
@@ -120,9 +114,6 @@
   .closing::before, .closing::after { width: 25px; }
   .footer { padding-block: 27px; }
   .whatsappNote { font-size: 10px; }
-  .reportInvite { padding: 24px; }
-  .reportInvite h2 { font-size: 27px; }
-  .reportInvite .cta { width: auto; }
   :global(html[lang="ar"]) .hero h1 { font-size: 40px; line-height: 1.55; }
   :global(html[lang="ar"]) .card h3 { font-size: 32px; }
   :global(html[lang="ar"]) .cardBody { font-size: 21px; }
