@@ -174,6 +174,14 @@ export async function POST(
     parsedAnswerRow.questionnaire_version_id,
   );
 
+  // The first name from the "Before we begin" page (older audits have none).
+  const { data: sessionRow } = await supabase
+    .from("anonymous_sessions")
+    .select("first_name")
+    .eq("id", report.session_id)
+    .maybeSingle();
+  const firstName = typeof sessionRow?.first_name === "string" ? sessionRow.first_name.trim() || null : null;
+
   const focusArea = focusAreaFromAnswers(answers);
   const useV1 =
     !focusArea || isV1Family(report.content) || Object.values(localizedContent).some(isV1Family);
@@ -186,8 +194,7 @@ export async function POST(
           result,
           locale,
           focusArea,
-          // No first name is collected before payment yet.
-          firstName: null,
+          firstName,
           snapshot,
         });
     const generatedAt = new Date().toISOString();

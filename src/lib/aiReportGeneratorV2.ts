@@ -1,7 +1,10 @@
 import "server-only";
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
+import { archetypeOrder } from "./archetypes";
 import { generatedReportV2Schema, type FocusArea, type GeneratedReportV2 } from "./generatedReportV2";
 import { localizedAnswersForReport, localizedArchetype } from "./localizedQuestionnaire";
 import { bundledQuestionnaireSnapshot, type QuestionnaireSnapshot } from "./questionnaireSnapshot";
@@ -9,18 +12,71 @@ import { reportLanguageInstruction } from "./reportLocale";
 import type { Answers, SakanResult, SupportedLocale } from "./schemas";
 
 /**
- * Drop-in replacement for generateAiReport (v2 format).
- * Roles and scores come from calculateResult (normalized) — the model never picks them.
+ * Writes the v2 report. The system instructions are Imane's validated writing
+ * instructions, read from sakanbody-report-instructions.md in the repo root (edit that
+ * file to change how reports are written). Roles and scores come from calculateResult;
+ * the model never picks them.
  */
 
 type ReportV2Input = {
   answers: Answers;
   result: SakanResult;
   locale: SupportedLocale;
-  focusArea: FocusArea; // answers["stuck-areas"] (now single choice, last question)
+  focusArea: FocusArea; // answers["stuck-areas"] (single choice, last question)
   firstName?: string | null; // from step 2 (name + email)
   snapshot?: QuestionnaireSnapshot;
 };
+
+export const REPORT_INSTRUCTIONS_FILE = "sakanbody-report-instructions.md";
+
+// The Arabic report is long. Reasoning tokens count towards this limit too, so it is set
+// well above the longest report; OPENAI_REPORT_MAX_OUTPUT_TOKENS can raise it, never lower it.
+export const MIN_REPORT_OUTPUT_TOKENS = 32000;
+
+let instructionsCache: string | null = null;
+
+/** The instructions file without section 8, which is a note for the developer, not the writer. */
+export function reportInstructions(): string {
+  instructionsCache ??= readFileSync(path.join(process.cwd(), REPORT_INSTRUCTIONS_FILE), "utf8")
+    .replace(/\r\n/g, "\n")
+    .split(/\n## 8\. /)[0]
+    .replace(/\n-{3,}\s*$/, "")
+    .trim();
+  return instructionsCache;
+}
+
+export const reportMaxOutputTokens = () =>
+  Math.max(MIN_REPORT_OUTPUT_TOKENS, Number(process.env.OPENAI_REPORT_MAX_OUTPUT_TOKENS) || 0);
+
+// Where each part of section 6 goes in the JSON, plus what the input contains.
+const appNotes = `## How to return the report
+
+INPUT
+- protectors: all four protectors, with their name (use it exactly), promise, score (0 to 100) and "driving" (true for the two highest; the first one listed is the strongest). Never rename or re-score them.
+- Protector ids: anticipator = The Watcher, harmonizer = The Harmonizer, performer = The Striver, quiter = The Shield. Never write the ids, and never the old names The Anticipator, The Performer or The Quiter.
+- focusArea: the area she chose. firstName: her first name, or null; when it is null, write the opening letter without a name.
+- answers: her answers by question. Multiple-choice answers are the option labels she picked; text answers are her own words.
+- themes: patterns the scoring noticed in her multiple-choice answers.
+- Never recommend AI tools, chatbots, apps, or other coaches or therapists by name.
+
+OUTPUT
+Return only JSON that matches the schema. Each field holds one part of section 6:
+- focusArea: the supplied focus area id.
+- openingLetter: the Opening letter, one string per paragraph (2 or 3).
+- protectorsInArea: 01. One line per protector, all four, on how it shows up in the chosen area. The page already shows each protector's name, score and promise beside the line, so don't repeat them.
+- silentPromises: 02. The 3 to 5 promises, in the first person, in her words or close to them.
+- promisesTogether: 02. The short paragraph that reads them together as one sentence, and why the chosen area asks her to break them.
+- areaMoments: 03. Exactly 5 moments. moment = a short label (2 to 5 words); text = 2 or 3 sentences, naming the protector that is acting.
+- fourProtectorsMoment: 03, "One moment, four protectors". moment = a short label for that single moment; scene = the short scene, with all four protectors named and acting.
+- whyThisArea: 03, "Why [area], of all places".
+- areaCosts: 03, "What it costs you". Exactly 3. cost = a short label; explanation = 2 or 3 sentences about her real life.
+- areaQuestion: 03. The underlying question, as plain text (the page sets it in italics).
+- firstShift: 04. name = 2 to 4 words; intro = one sentence on when she practises it; steps = 2 to 4 simple, bodily steps; whyItWorks; whatYouMayNotice; whenItFeelsHard; tracker = one short line on what she marks on each day of the 7-day tracker; eveningQuestion = the evening reflection question.
+- ripple: 05. Exactly 3 other life areas, never the chosen one. area = a 1 to 3 word label; text = a short paragraph.
+- callQuestions: 06. Exactly 3, in this order: what in the report touched her body; the practice (name it); what she wants to feel differently in the area.
+- wholePattern: Part two. The 8 sections in the order given in section 6, fewer only where you merged one into its neighbour. label = a short name (the protector's name for the first two); title = 4 to 9 words; answersShow, livesInYou, gift, cost, lineToKeep and toSitWith are the five beats ("Gift and cost" is split into gift and cost).
+- closingNote: the Closing note.
+The page adds the headings, scores, promises, booking button and disclaimer itself; don't write them.`;
 
 const focusAreaLabels: Record<"en" | "ar", Record<FocusArea, string>> = {
   en: {
@@ -29,7 +85,7 @@ const focusAreaLabels: Record<"en" | "ar", Record<FocusArea, string>> = {
     family: "family",
     place: "a place (where she lives, home, country, city)",
     relationships: "relationships",
-    dream: "her dream (business, creative project, calling)",
+    dream: "her dream (something she longs to create, do or become)",
   },
   ar: {
     body: "جسدها",
@@ -37,55 +93,9 @@ const focusAreaLabels: Record<"en" | "ar", Record<FocusArea, string>> = {
     family: "العائلة",
     place: "المكان (البيت، المدينة، البلد الذي تعيش فيه)",
     relationships: "العلاقات",
-    dream: "حلمها (مشروعها، عملها الإبداعي، رسالتها)",
+    dream: "حلمها (ما تتوق إلى أن تصنعه أو تفعله أو تصبحه)",
   },
 };
-
-const systemPromptV2 = `You write SakanBody Audit reports for Sakan eRouh, the somatic practice of Imane.
-
-CORE MESSAGE — BELONGING
-- Every protective role is a way her body learned to keep its place, to belong.
-- Every rule she carries is a "silent promise" she keeps in order to belong.
-- The direction is always: belonging to herself. Her patterns kept her safe and kept her place; nothing is wrong with her.
-- Signature idea: "You don't have problems, you have patterns."
-
-STRUCTURE
-- Part one is ONLY about her chosen focus area. Everything in Part one must happen inside that area.
-- Part two is her whole pattern, for later reading.
-- Part one should be readable in about 10 minutes. Short sentences. Plain words. No jargon. No filler.
-
-RULES
-- Use the supplied dominant and secondary roles and their names exactly. Never invent, rename or re-score roles. Never mention the old names The Anticipator, The Performer or The Quiter.
-- Ground every line in her answers. Quote or closely paraphrase her own free-text words wherever you can, especially in silentPromises and areaMoments.
-- Do not invent events, people, ages, places, diagnoses or details she did not share.
-- Use gentle tentative framing for interpretations ("your answers suggest", "this may point to") without overusing it.
-- Never blame. Name the cost with compassion.
-- Do not diagnose, treat, or present this as therapy or medical advice.
-- Never recommend AI tools, chatbots, apps, other coaches or therapists by name, and never suggest she uses AI to explore her report.
-- Only one practice in the whole report: firstShift. Do not add practices or homework anywhere else.
-- Return only JSON that matches the schema.
-
-FIELDS
-- focusArea: echo the supplied focus area id.
-- openingLetter: 3–4 sentences. How she learned to keep her place (dominant + secondary role, in plain words), and how those promises now live inside her focus area. End with this idea: nothing here needs fixing, it needs seeing.
-- dominantRole / secondaryRole: gift = one sentence on what this role gave her; burden = one sentence on what it costs her now.
-- silentPromises: exactly 4 short first-person rules (max 12 words each), drawn from her answers (e.g. as-long-as, unspoken-rules, felt-cost, most-forbidden, dream-shield). Written as she would say them to herself.
-- areaMoments: exactly 5 everyday moments inside her focus area. moment = 2–4 word label (e.g. "Naming a price"); text = 1–2 sentences, second person, showing the promise in action. Use her real details (her dream, her words) when relevant.
-- areaCosts: exactly 3 short phrases (max 8 words each): what the pattern costs her in this area.
-- areaQuestion: the one old question underneath, written as a quote (e.g. "Am I allowed to receive without repaying?").
-- firstShift: one small, body-based practice for 7 days inside her focus area. name = 2–4 words; intro = one sentence starting like "Every time you … this week:"; steps = exactly 3 short steps (one must involve the body: breath, feet, hand on chest…); eveningQuestion = one line contrasting what her body expected with what actually happened.
-- ripple: exactly 3 other areas of her life (never the focus area). area = 1–3 word label; text = one sentence on how she'll feel the change there.
-- callQuestions: exactly 3 questions to bring to her 45-minute conversation with Imane. The second one asks what happened when she practised her first shift (name it).
-- wholePattern: exactly 8 themes, in this order:
-  1. her dominant role
-  2. her secondary role
-  3. where it began (only what she shared about her home and childhood)
-  4. the body's language (how her body reacts under pressure)
-  5. what she's not allowed to want (shadow, forbidden desire)
-  6. her dream and being seen
-  7. who she is when the old role isn't needed (her quiet, freer self)
-  8. from grip to guidance (each of her protectors gets a new job)
-  label = short name (for 1 and 2 use the role name); title = 4–9 words, evocative; body = one paragraph of 80–120 words; question = one reflection question in first person.`;
 
 export async function generateAiReportV2({
   answers,
@@ -100,16 +110,19 @@ export async function generateAiReportV2({
   const openai = new OpenAI({ apiKey });
 
   const lang = locale === "ar" ? "ar" : "en";
-  const dominant = localizedArchetype(locale, result.dominant);
-  const secondary = localizedArchetype(locale, result.secondary);
-  const roleFor = (id: SakanResult["dominant"], meta: typeof dominant) => ({
-    id,
-    name: meta.name,
-    short: meta.short,
-    promise: meta.promise,
-    coreProtection: meta.coreProtection,
-    bodyStrategy: meta.bodyStrategy,
-    coreFear: meta.coreFear,
+  const driving = [result.dominant, result.secondary];
+  const protectors = [...driving, ...archetypeOrder.filter((id) => !driving.includes(id))].map((id) => {
+    const meta = localizedArchetype(locale, id);
+    return {
+      id,
+      name: meta.name,
+      promise: meta.promise,
+      score: Math.round(result.scores[id] ?? 0),
+      driving: driving.includes(id),
+      coreProtection: meta.coreProtection,
+      bodyStrategy: meta.bodyStrategy,
+      coreFear: meta.coreFear,
+    };
   });
 
   const languageRules =
@@ -117,24 +130,24 @@ export async function generateAiReportV2({
       ? `- ${reportLanguageInstruction(locale)}\n- Use these exact Arabic role names: المُراقِبة، الساعية، المُسالِمة، الدِّرع.\n- Keep the brand name "SakanBody" in Latin letters.\n- Keep her free-text words in the language she wrote them.`
       : `- ${reportLanguageInstruction(locale)}\n- Keep her free-text words in the language she wrote them.`;
 
-  const response = await openai.responses.parse({
+  const maxOutputTokens = reportMaxOutputTokens();
+  // Streamed so the connection never sits silent for minutes while the long report is
+  // written (proxies and network gateways drop idle connections).
+  const stream = await openai.responses.create({
+    stream: true,
     model: process.env.OPENAI_REPORT_MODEL?.trim() || "gpt-5.5",
     input: [
-      { role: "system", content: `${systemPromptV2}\n\nLANGUAGE\n${languageRules}` },
+      { role: "system", content: `${reportInstructions()}\n\n---\n\n${appNotes}\n\nLANGUAGE\n${languageRules}` },
       {
         role: "user",
         content: JSON.stringify({
           task:
             lang === "ar"
-              ? "اكتبي تقرير SakanBody (الإصدار 2) لهذه المرأة، مع التركيز في الجزء الأول على المجال الذي اختارته."
-              : "Write this woman's SakanBody report (version 2), with Part one focused on the area she chose.",
+              ? "اكتبي تقرير SakanBody لهذه المرأة، مع التركيز في الجزء الأول على المجال الذي اختارته."
+              : "Write this woman's SakanBody report, with Part one focused on the area she chose.",
           focusArea: { id: focusArea, meaning: focusAreaLabels[lang][focusArea] },
           firstName: firstName?.trim() || null,
-          roles: {
-            dominant: roleFor(result.dominant, dominant),
-            secondary: roleFor(result.secondary, secondary),
-          },
-          scores: result.scores,
+          protectors,
           themes: {
             keyPatterns: result.keyPatterns,
             shadowThemes: result.shadowThemes,
@@ -145,12 +158,35 @@ export async function generateAiReportV2({
         }),
       },
     ],
-    max_output_tokens: Number(process.env.OPENAI_REPORT_MAX_OUTPUT_TOKENS ?? 9000),
+    max_output_tokens: maxOutputTokens,
     reasoning: { effort: "medium" },
     text: { format: zodTextFormat(generatedReportV2Schema, "sakanbody_report_v2") },
   });
 
-  if (!response.output_parsed) throw new Error("The model did not return a structured v2 report.");
-  const report = generatedReportV2Schema.parse(response.output_parsed);
+  let response: OpenAI.Responses.Response | undefined;
+  for await (const event of stream) {
+    if (event.type === "response.completed" || event.type === "response.incomplete" || event.type === "response.failed") {
+      response = event.response;
+    } else if (event.type === "error") {
+      throw new Error(`The report could not be written (${event.message}).`);
+    }
+  }
+  if (!response || response.status === "failed") {
+    throw new Error(`The report could not be written (${response?.error?.message ?? "the connection closed early"}).`);
+  }
+  // A report that hit the limit is unfinished JSON: fail loudly rather than save part of it.
+  if (response.status === "incomplete") {
+    throw new Error(`The report was cut off before it was finished (${response.incomplete_details?.reason ?? "unknown reason"}).`);
+  }
+  const usage = response.usage;
+  if (usage) {
+    console.info(`[report v2] ${lang}: ${usage.output_tokens} output tokens (${usage.output_tokens_details?.reasoning_tokens ?? 0} reasoning) of ${maxOutputTokens}`);
+  }
+  const text = response.output
+    .flatMap((item) => (item.type === "message" ? item.content : []))
+    .map((part) => (part.type === "output_text" ? part.text : ""))
+    .join("");
+  if (!text) throw new Error("The model did not return a structured v2 report.");
+  const report = generatedReportV2Schema.parse(JSON.parse(text));
   return { ...report, focusArea }; // trust the stored answer, not the echo
 }

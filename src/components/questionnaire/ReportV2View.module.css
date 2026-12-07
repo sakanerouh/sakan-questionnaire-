@@ -21,7 +21,6 @@
 .outline { display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; border: 1px solid var(--sb-line); border-radius: 16px; }
 .card { display: flex; flex-direction: column; gap: 6px; padding: 20px 22px; border-radius: 16px; background: var(--sb-blush); }
 .role { color: var(--sb-accent); font-size: 14px; font-weight: 500; }
-.promise { font-family: var(--sb-serif); font-size: 22px; font-style: italic; line-height: 1.4; }
 
 .promises { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .promises li { display: flex; align-items: baseline; gap: 14px; }
@@ -32,7 +31,9 @@
 @media (min-width: 640px) { .row { grid-template-columns: 170px minmax(0, 1fr); gap: 20px; } }
 
 .box { display: flex; flex-direction: column; gap: 10px; padding: 22px 24px; border-radius: 16px; background: var(--sb-blush); }
-.costs { font-size: 15px; }
+.sub { display: flex; flex-direction: column; gap: 8px; }
+.costs { display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
+.costs li { display: flex; flex-direction: column; gap: 2px; }
 
 .steps { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .steps li { display: flex; align-items: flex-start; gap: 14px; }
@@ -52,8 +53,13 @@
 /* Higher specificity than the Arabic h2 rule below, like the inline style in the PDF. */
 .doc .p2head .p2title { font-size: 38px; font-weight: 400; }
 .p2head p { max-width: 520px; font-size: 16px; }
-.theme { display: flex; flex-direction: column; gap: 8px; padding-top: 18px; border-top: 1px solid var(--sb-line); }
+.theme { display: flex; flex-direction: column; gap: 14px; padding-top: 18px; border-top: 1px solid var(--sb-line); }
 .lab { color: var(--sb-accent); font-size: 13px; font-weight: 500; }
+.beat { display: flex; flex-direction: column; gap: 6px; }
+.bl { color: var(--sb-accent); font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+.keep { display: flex; flex-direction: column; gap: 6px; margin: 4px 0; padding-inline-start: 18px; border-inline-start: 2px solid var(--sb-dot); }
+.closing { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 0; text-align: center; }
+.closing p { max-width: 560px; }
 .q { color: var(--sb-accent-hov); font-family: var(--sb-serif); font-size: 19px; font-style: italic; }
 .box .q { color: var(--sb-ink); }
 .center { align-items: center; text-align: center; }
@@ -63,6 +69,6 @@
 :global([dir="rtl"]) .doc { font-size: 15.5px; font-weight: 300; line-height: 1.85; }
 :global([dir="rtl"]) .doc h2 { font-size: 26px; font-weight: 700; }
 :global([dir="rtl"]) .doc h3 { font-size: 22px; font-weight: 700; }
-:global([dir="rtl"]) .doc em, :global([dir="rtl"]) .promise, :global([dir="rtl"]) .q { font-style: normal; }
-:global([dir="rtl"]) .eye { letter-spacing: 0; text-transform: none; }
+:global([dir="rtl"]) .doc em, :global([dir="rtl"]) .q { font-style: normal; }
+:global([dir="rtl"]) .eye, :global([dir="rtl"]) .bl { letter-spacing: 0; text-transform: none; }
 :global([dir="rtl"]) .serif { font-size: 21px; }

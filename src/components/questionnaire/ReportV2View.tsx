@@ -1,12 +1,29 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { SakanFooter, withBdi } from "@/components/sakan/Brand";
-import { quoted, RoleBars } from "@/components/sakan/ReportReady";
+import { RoleBars } from "@/components/sakan/ReportReady";
 import { Link } from "@/i18n/navigation";
-import type { GeneratedReportV2 } from "@/lib/generatedReportV2";
+import { archetypeOrder } from "@/lib/archetypes";
+import type { GeneratedReportV2, WholePatternSection } from "@/lib/generatedReportV2";
 import type { SakanResult } from "@/lib/schemas";
 import styles from "./ReportV2View.module.css";
+
+/** Blank lines inside a field start a new paragraph (same rule as the PDF). */
+function Paragraphs({ text, className }: { text: string; className?: string }) {
+  return (
+    <>
+      {text
+        .split(/\n\s*\n/)
+        .filter((part) => part.trim())
+        .map((part, index) => (
+          <p key={index} className={className}>
+            {withBdi(part.trim())}
+          </p>
+        ))}
+    </>
+  );
+}
 
 /**
  * The body of the v2 report, in the same order, with the same headings and colours as
@@ -24,24 +41,60 @@ export function ReportV2View({
 }) {
   const t = useTranslations("reportV2");
   const roles = useTranslations("archetypes");
-  const locale = useLocale();
   const areaName = t(`area.${content.focusArea}`);
-  const roleCard = (id: SakanResult["dominant"], reading: GeneratedReportV2["dominantRole"]) => (
-    <div className={styles.card}>
+  // 01: the two driving protectors first, then the other two.
+  const driving = [result.dominant, result.secondary];
+  const cardOrder = [...driving, ...archetypeOrder.filter((id) => !driving.includes(id))];
+  // The promise is on the score bar above, so the card carries the name and the area line.
+  const protectorCard = (id: SakanResult["dominant"]) => (
+    <div key={id} className={styles.card}>
       <span className={styles.role}>{roles(`${id}.name`)}</span>
-      <p className={styles.promise}>{quoted(roles(`${id}.promise`), locale)}</p>
-      <p className={styles.muted}>
-        <b>{t("gift")}:</b> {withBdi(reading.gift)} <b>{t("burden")}:</b> {withBdi(reading.burden)}
-      </p>
+      <p>{withBdi(content.protectorsInArea[id])}</p>
     </div>
   );
+  const theme = (section: WholePatternSection, index: number) => (
+    <article key={`${index}-${section.label}`} className={styles.theme}>
+      <p className={styles.lab}>
+        {String(index + 1).padStart(2, "0")} · {withBdi(section.label)}
+      </p>
+      <h3>{withBdi(section.title)}</h3>
+      <div className={styles.beat}>
+        <span className={styles.bl}>{t("beats.answersShow")}</span>
+        <Paragraphs text={section.answersShow} />
+      </div>
+      <div className={styles.beat}>
+        <span className={styles.bl}>{t("beats.livesInYou")}</span>
+        <Paragraphs text={section.livesInYou} />
+      </div>
+      <div className={styles.beat}>
+        <span className={styles.bl}>{t("beats.giftCost")}</span>
+        <p>
+          <b>{t("gift")}:</b> {withBdi(section.gift)}
+        </p>
+        <p>
+          <b>{t("cost")}:</b> {withBdi(section.cost)}
+        </p>
+      </div>
+      <div className={styles.keep}>
+        <span className={styles.bl}>{t("beats.lineToKeep")}</span>
+        <p className={styles.serif}>{withBdi(section.lineToKeep)}</p>
+      </div>
+      <div className={styles.beat}>
+        <span className={styles.bl}>{t("beats.toSitWith")}</span>
+        <p className={styles.q}>{withBdi(section.toSitWith)}</p>
+      </div>
+    </article>
+  );
+  const shift = content.firstShift;
   const bookClass = "sb-btn self-start";
 
   return (
     <>
       <div className={styles.doc}>
         <section className={styles.section}>
-          <p className={styles.serif}>{withBdi(content.openingLetter)}</p>
+          {content.openingLetter.map((paragraph, index) => (
+            <Paragraphs key={index} text={paragraph} className={styles.serif} />
+          ))}
           <div className={styles.grid2}>
             <div className={styles.outline}>
               <b>{t("part1Title")}</b>
@@ -58,10 +111,7 @@ export function ReportV2View({
           <p className={styles.eye}>{t("s1Eyebrow")}</p>
           <h2>{t("s1Title")}</h2>
           <RoleBars scores={result.scores} dominant={result.dominant} secondary={result.secondary} />
-          <div className={styles.grid2}>
-            {roleCard(result.dominant, content.dominantRole)}
-            {roleCard(result.secondary, content.secondaryRole)}
-          </div>
+          <div className={styles.grid2}>{cardOrder.map(protectorCard)}</div>
         </section>
 
         <section className={styles.section}>
@@ -76,6 +126,7 @@ export function ReportV2View({
             ))}
           </ul>
           <p className={styles.muted}>{t("s2Note")}</p>
+          <Paragraphs text={content.promisesTogether} />
         </section>
 
         <section className={styles.section}>
@@ -90,10 +141,22 @@ export function ReportV2View({
             ))}
           </div>
           <div className={styles.box}>
+            <p className={styles.eye}>{t("fourProtectors")}</p>
+            <b>{withBdi(content.fourProtectorsMoment.moment)}</b>
+            <Paragraphs text={content.fourProtectorsMoment.scene} />
+          </div>
+          <div className={styles.sub}>
+            <p className={styles.eye}>{t(`whyArea.${content.focusArea}`)}</p>
+            <Paragraphs text={content.whyThisArea} />
+          </div>
+          <div className={styles.box}>
             <p className={styles.eye}>{t("costs")}</p>
-            <ul className={`${styles.grid3} ${styles.costs} m-0 list-none p-0`}>
-              {content.areaCosts.map((cost) => (
-                <li key={cost}>{withBdi(cost)}</li>
+            <ul className={`${styles.costs} m-0 list-none p-0`}>
+              {content.areaCosts.map((item) => (
+                <li key={item.cost}>
+                  <b>{withBdi(item.cost)}</b>
+                  <span>{withBdi(item.explanation)}</span>
+                </li>
               ))}
             </ul>
             <p className={styles.q}>{withBdi(content.areaQuestion)}</p>
@@ -103,18 +166,31 @@ export function ReportV2View({
         <section className={styles.section}>
           <p className={styles.eye}>{t("s4Eyebrow")}</p>
           <h2>
-            {t("s4Title")} <em>{withBdi(content.firstShift.name)}</em>
+            {t("s4Title")} <em>{withBdi(shift.name)}</em>
           </h2>
-          <p>{withBdi(content.firstShift.intro)}</p>
+          <p>{withBdi(shift.intro)}</p>
           <ol className={styles.steps}>
-            {content.firstShift.steps.map((step, index) => (
+            {shift.steps.map((step, index) => (
               <li key={step}>
                 <span className={styles.num}>{index + 1}</span>
                 <span>{withBdi(step)}</span>
               </li>
             ))}
           </ol>
+          <div className={styles.rows}>
+            {([
+              ["whyItWorks", shift.whyItWorks],
+              ["notice", shift.whatYouMayNotice],
+              ["hard", shift.whenItFeelsHard],
+            ] as const).map(([label, text]) => (
+              <div key={label} className={styles.row}>
+                <b>{t(label)}</b>
+                <span>{withBdi(text)}</span>
+              </div>
+            ))}
+          </div>
           <div className={styles.tracker}>
+            <p className={styles.muted}>{withBdi(shift.tracker)}</p>
             <div className={styles.days}>
               {[1, 2, 3, 4, 5, 6, 7].map((day) => (
                 <div key={day}>
@@ -123,7 +199,9 @@ export function ReportV2View({
                 </div>
               ))}
             </div>
-            <p className={styles.muted}>{withBdi(content.firstShift.eveningQuestion)}</p>
+            <p className={styles.muted}>
+              <b>{t("evening")}:</b> {withBdi(shift.eveningQuestion)}
+            </p>
           </div>
         </section>
 
@@ -173,16 +251,11 @@ export function ReportV2View({
             <h2 className={styles.p2title}>{t("p2Title")}</h2>
             <p className={styles.muted}>{t("p2Body")}</p>
           </div>
-          {content.wholePattern.map((theme, index) => (
-            <article key={`${index}-${theme.label}`} className={styles.theme}>
-              <p className={styles.lab}>
-                {String(index + 1).padStart(2, "0")} · {withBdi(theme.label)}
-              </p>
-              <h3>{withBdi(theme.title)}</h3>
-              <p>{withBdi(theme.body)}</p>
-              <p className={styles.q}>{withBdi(theme.question)}</p>
-            </article>
-          ))}
+          {content.wholePattern.map(theme)}
+          <div className={styles.closing}>
+            <p className={styles.eye}>{t("closing")}</p>
+            <Paragraphs text={content.closingNote} className={styles.serif} />
+          </div>
           <div className={`${styles.box} ${styles.center}`}>
             <p className={styles.eye}>{t("travelsTitle")}</p>
             <p>{t("travelsBody")}</p>

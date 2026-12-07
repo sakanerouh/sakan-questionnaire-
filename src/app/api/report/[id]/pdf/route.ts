@@ -283,7 +283,7 @@ const bookingUrl = (locale: SupportedLocale) => {
   return `${site}/${locale === "ar" ? "ar" : "en"}/next-steps`;
 };
 
-const buildV2Pdf = (content: GeneratedReportV2, result: PdfResult, locale: SupportedLocale) =>
+const buildV2Pdf = (content: GeneratedReportV2, result: PdfResult, locale: SupportedLocale, firstName: string | null) =>
   htmlToPdf(
     renderReportHtml({
       content,
@@ -299,8 +299,7 @@ const buildV2Pdf = (content: GeneratedReportV2, result: PdfResult, locale: Suppo
       rolePromises: Object.fromEntries(
         archetypeOrder.map((id) => [id, localizedArchetype(locale, id).promise]),
       ) as Record<(typeof archetypeOrder)[number], string>,
-      // No first name is collected before payment yet.
-      firstName: null,
+      firstName,
       bookingUrl: bookingUrl(locale),
     }),
   );
@@ -376,9 +375,19 @@ export async function GET(
   }
 
   const result = resultRowSchema.parse(resultRow);
-  const pdf = isReportV2(content)
-    ? await buildV2Pdf(content, result, locale)
-    : await buildPdf(toPdfContent(content, result, locale), result, locale);
+  let pdf: Buffer;
+  if (isReportV2(content)) {
+    // The first name from the "Before we begin" page (older audits have none).
+    const { data: sessionRow } = await supabase
+      .from("anonymous_sessions")
+      .select("first_name")
+      .eq("id", report.session_id)
+      .maybeSingle();
+    const firstName = typeof sessionRow?.first_name === "string" ? sessionRow.first_name.trim() || null : null;
+    pdf = await buildV2Pdf(content, result, locale, firstName);
+  } else {
+    pdf = await buildPdf(toPdfContent(content, result, locale), result, locale);
+  }
 
   return pdfResponse(pdf, id);
 }
