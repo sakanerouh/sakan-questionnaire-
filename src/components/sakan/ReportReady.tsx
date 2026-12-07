@@ -61,7 +61,7 @@ export function BookingCard({ bookingUrl }: { bookingUrl?: string }) {
 // Same order and colours as the PDF report (src/lib/reportHtml.ts).
 const ROLE_ORDER: ArchetypeId[] = ["anticipator", "harmonizer", "performer", "quiter"];
 
-/** The four protectors as thin bars, like page one of the PDF. */
+/** The four protectors as thin bars with their promises, like page one of the PDF. */
 export function RoleBars({
   scores,
   dominant,
@@ -72,7 +72,7 @@ export function RoleBars({
   secondary: ArchetypeId;
 }) {
   const roles = useTranslations("archetypes");
-  const t = useTranslations("reportV2");
+  const locale = useLocale();
 
   return (
     <div className="grid gap-x-7 gap-y-4 sm:grid-cols-2">
@@ -91,7 +91,7 @@ export function RoleBars({
                 style={{ width: `${value}%` }}
               />
             </div>
-            <span className="text-[13px] leading-snug text-sb-ink-soft">{t(`key.${id}`)}</span>
+            <span className="text-[13px] leading-snug text-sb-ink-soft">{quoted(roles(`${id}.promise`), locale)}</span>
           </div>
         );
       })}
