@@ -8,8 +8,8 @@
  * │ REMINDER for 1 January 2027: the founding price ends.                 │
  * │ Change BOTH of these on the same day:                                 │
  * │   1. Stripe: create the €44 one-off price on the SakanBody Audit      │
- * │      product, copy its ID (price_…), and put it in STRIPE_PRICE_ID on │
- * │      Vercel (Settings → Environment Variables), then redeploy.        │
+ * │      product, copy its ID (price_…), and put it in STRIPE_PRICE_AUDIT │
+ * │      on Vercel (Settings → Environment Variables), then redeploy.     │
  * │   2. This file: set `price` to 44 and `foundingPrice` to false.       │
  * │ The text on the pages only shows these numbers. Stripe decides what   │
  * │ the client actually pays, so the two must always match.               │

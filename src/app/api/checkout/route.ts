@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     const cancelPath = reportId ? `/${checkoutLocale}/questionnaire/result` : `/${checkoutLocale}/questionnaire/payment`;
     const checkout = await stripe.checkout.sessions.create({
       mode: "payment", payment_method_types: ["card"], allow_promotion_codes: true, customer_email: email,
-      line_items: [{ price: process.env.STRIPE_PRICE_ID!, quantity: 1 }],
+      line_items: [{ price: process.env.STRIPE_PRICE_AUDIT!, quantity: 1 }],
       success_url: `${origin}${returnPath}?checkout_session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}${cancelPath}?checkout=cancelled`,
       metadata: { sessionId, paymentId: payment.id, locale: checkoutLocale, ...(reportId ? { reportId } : {}) },

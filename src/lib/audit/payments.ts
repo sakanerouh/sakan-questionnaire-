@@ -8,7 +8,7 @@ import { auditSettings } from "@/content/auditSettings";
 
 export function checkoutStripe() {
   const key = process.env.STRIPE_SECRET_KEY;
-  if (!key || !process.env.STRIPE_PRICE_ID || (process.env.NODE_ENV === "production" &&
+  if (!key || !process.env.STRIPE_PRICE_AUDIT || (process.env.NODE_ENV === "production" &&
     (!process.env.STRIPE_WEBHOOK_SECRET || /^(sk|rk)_test_/.test(key)))) {
     throw new AuditError(503, "Payment is temporarily unavailable.");
   }
@@ -17,13 +17,13 @@ export function checkoutStripe() {
 
 export async function getAuditPrice(): Promise<AuditPrice> {
   try {
-    const price = await checkoutStripe().prices.retrieve(process.env.STRIPE_PRICE_ID!);
+    const price = await checkoutStripe().prices.retrieve(process.env.STRIPE_PRICE_AUDIT!);
     if (!price.active || price.type !== "one_time" || price.unit_amount === null || price.unit_amount <= 0) return null;
     const digits = new Intl.NumberFormat("en", { style: "currency", currency: price.currency }).resolvedOptions().maximumFractionDigits ?? 2;
     const amount = price.unit_amount / 10 ** digits;
     // The pages show the price from src/content/auditSettings.ts; Stripe decides what is charged.
     if (price.currency !== "eur" || amount !== auditSettings.price) {
-      console.warn(`[audit price] Stripe charges ${amount} ${price.currency.toUpperCase()}, but the pages say €${auditSettings.price}. Update Stripe (STRIPE_PRICE_ID) or src/content/auditSettings.ts so they match.`);
+      console.warn(`[audit price] Stripe charges ${amount} ${price.currency.toUpperCase()}, but the pages say €${auditSettings.price}. Update Stripe (STRIPE_PRICE_AUDIT) or src/content/auditSettings.ts so they match.`);
     }
     return { amount, currency: price.currency };
   } catch { return null; }
@@ -32,7 +32,7 @@ export async function getAuditPrice(): Promise<AuditPrice> {
 export async function preparePayment(sessionId: string, method: "card" | "bank_transfer" | "demo", email: string, reportId?: string) {
   const { data, error } = await auditDatabase().rpc("audit_prepare_payment", {
     p_session_id: sessionId, p_method: method, p_email: email, p_report_id: reportId ?? null,
-    p_price_id: method === "card" ? process.env.STRIPE_PRICE_ID ?? null : null,
+    p_price_id: method === "card" ? process.env.STRIPE_PRICE_AUDIT ?? null : null,
   });
   if (error || !data) throw new AuditError(503, "Your payment request could not be saved. Please try again.");
   return data as { id: string; session_id: string; stripe_checkout_session_id: string | null; status: string; grants_access: boolean };
@@ -63,7 +63,7 @@ export async function fulfillStripeCheckout(stripe: Stripe, checkoutId: string, 
     const { data: report, error: reportError } = await db.from("reports").select("id").eq("id", reportId).eq("session_id", sessionId).maybeSingle();
     if (reportError || !report) throw new AuditError(400, "Payment report mismatch.");
   }
-  const expectedPrice = payment?.price_id ?? process.env.STRIPE_PRICE_ID;
+  const expectedPrice = payment?.price_id ?? process.env.STRIPE_PRICE_AUDIT;
   const items = checkout.line_items?.data ?? [];
   if (items.length !== 1 || items[0].quantity !== 1 || items[0].price?.id !== expectedPrice || checkout.line_items?.has_more) {
     throw new AuditError(400, "Payment product mismatch.");
