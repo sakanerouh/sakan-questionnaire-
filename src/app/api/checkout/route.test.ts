@@ -21,7 +21,7 @@ describe("audit checkout", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubEnv("NODE_ENV", "production"); vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_example");
-    vi.stubEnv("STRIPE_PRICE_ID", "price_audit"); vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_example"); vi.stubEnv("ENABLE_DEMO_UNLOCK", "false");
+    vi.stubEnv("STRIPE_PRICE_AUDIT", "price_audit"); vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_example"); vi.stubEnv("ENABLE_DEMO_UNLOCK", "false");
     mocks.access.mockResolvedValue({ session: { id: "audit", payment_flow: "pre_audit", locale: "en" }, paymentStatus: null });
     mocks.grant.mockResolvedValue(null);
     mocks.prepare.mockResolvedValue({ id: "payment", stripe_checkout_session_id: null, grants_access: false });
@@ -30,7 +30,7 @@ describe("audit checkout", () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  it.each(["STRIPE_SECRET_KEY", "STRIPE_PRICE_ID", "STRIPE_WEBHOOK_SECRET"])("fails closed when %s is missing", async (key) => {
+  it.each(["STRIPE_SECRET_KEY", "STRIPE_PRICE_AUDIT", "STRIPE_WEBHOOK_SECRET"])("fails closed when %s is missing", async (key) => {
     vi.stubEnv(key, ""); vi.stubEnv("ENABLE_DEMO_UNLOCK", "true");
     expect((await POST(request())).status).toBe(503); expect(mocks.access).not.toHaveBeenCalled();
   });
@@ -53,6 +53,13 @@ describe("audit checkout", () => {
     expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ allow_promotion_codes: true, payment_method_types: ["card"],
       success_url: "https://example.com/en/questionnaire/payment?checkout_session_id={CHECKOUT_SESSION_ID}",
       cancel_url: "https://example.com/en/questionnaire/payment?checkout=cancelled", metadata: { sessionId: "audit", paymentId: "payment", locale: "en" } }), { idempotencyKey: "audit-payment" });
+  });
+  it("charges the STRIPE_PRICE_AUDIT price to the lead's email and lets Stripe pick the currency", async () => {
+    expect((await POST(request())).status).toBe(200);
+    const params = mocks.create.mock.calls[0][0];
+    expect(params).toMatchObject({ customer_email: "client@example.com", line_items: [{ price: "price_audit", quantity: 1 }] });
+    for (const key of ["currency", "automatic_tax", "tax_rates"]) expect(params).not.toHaveProperty(key);
+    expect(params.line_items[0]).not.toHaveProperty("price_data");
   });
   it("saves the first name, updates choice and consent time before opening a new audit's checkout", async () => {
     const sessions = queryResult(null);
