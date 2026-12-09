@@ -7,7 +7,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import styles from "./AuditIntroVideo.module.css";
 
-const videoId = "i2loaCPP9MU";
+// One cut per language; French visitors get the English cut.
+const videoIds: Record<string, string> = { en: "Y1MKyJDLwt0", ar: "hZQwL2ugWpk" };
 
 export function AuditIntroVideo({ preview = false, onContinue, triggerContent, triggerClassName, triggerLabel }: {
   preview?: boolean;
@@ -19,6 +20,7 @@ export function AuditIntroVideo({ preview = false, onContinue, triggerContent, t
 }) {
   const t = useTranslations("auditVideo");
   const locale = useLocale();
+  const videoId = videoIds[locale] ?? videoIds.en;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -73,7 +75,7 @@ export function AuditIntroVideo({ preview = false, onContinue, triggerContent, t
         <p id={descriptionId} className={styles.description}>{t(onContinue ? "description" : "recommendation")}</p>
         <div className={styles.player}>
           {open && <iframe
-            src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=0&playsinline=1&hl=${encodeURIComponent(locale)}`}
+            src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=0&playsinline=1&hl=${encodeURIComponent(locale)}&rel=0`}
             title={t("frameTitle")}
             allow="encrypted-media; fullscreen; picture-in-picture"
             referrerPolicy="strict-origin-when-cross-origin"
